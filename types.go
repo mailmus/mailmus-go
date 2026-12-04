@@ -2793,6 +2793,8 @@ type OrganizationInvitationResponseDto struct {
 	AcceptedAt      *time.Time                              `json:"acceptedAt,omitempty" url:"acceptedAt,omitempty"`
 	RevokedAt       *time.Time                              `json:"revokedAt,omitempty" url:"revokedAt,omitempty"`
 	CreatedAt       time.Time                               `json:"createdAt" url:"createdAt"`
+	// Only on invite and resend: whether the invitation email left. When false, the invitation exists but its email could not be sent; send it again.
+	EmailSent *bool `json:"emailSent,omitempty" url:"emailSent,omitempty"`
 
 	extraProperties map[string]interface{}
 	rawJSON         json.RawMessage
@@ -2873,6 +2875,13 @@ func (o *OrganizationInvitationResponseDto) GetCreatedAt() time.Time {
 		return time.Time{}
 	}
 	return o.CreatedAt
+}
+
+func (o *OrganizationInvitationResponseDto) GetEmailSent() *bool {
+	if o == nil {
+		return nil
+	}
+	return o.EmailSent
 }
 
 func (o *OrganizationInvitationResponseDto) GetExtraProperties() map[string]interface{} {

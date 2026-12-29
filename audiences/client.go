@@ -242,7 +242,7 @@ func (c *Client) UpdateRules(
 	ctx context.Context,
 	projectID string,
 	id string,
-	request *mailmusgo.UpdateRulesAudiencesRequest,
+	request *mailmusgo.UpdateAudienceRulesDto,
 	opts ...option.RequestOption,
 ) (*mailmusgo.AudienceRecomputeResultDto, error) {
 	options := core.NewRequestOptions(opts...)
@@ -475,6 +475,50 @@ func (c *Client) BulkAddByEmails(
 	)
 	endpointURL := internal.EncodeURL(
 		baseURL+"/projects/%v/audiences/%v/contacts/bulk-email",
+		projectID,
+		id,
+	)
+	headers := internal.MergeHeaders(
+		c.header.Clone(),
+		options.ToHeader(),
+	)
+	headers.Set("Content-Type", "application/json")
+
+	var response *mailmusgo.AudienceBulkAddResultDto
+	if err := c.caller.Call(
+		ctx,
+		&internal.CallParams{
+			URL:             endpointURL,
+			Method:          http.MethodPost,
+			Headers:         headers,
+			MaxAttempts:     options.MaxAttempts,
+			BodyProperties:  options.BodyProperties,
+			QueryParameters: options.QueryParameters,
+			Client:          options.HTTPClient,
+			Request:         request,
+			Response:        &response,
+		},
+	); err != nil {
+		return nil, err
+	}
+	return response, nil
+}
+
+func (c *Client) BatchAddContacts(
+	ctx context.Context,
+	projectID string,
+	id string,
+	request *mailmusgo.BatchAddContactsDto,
+	opts ...option.RequestOption,
+) (*mailmusgo.AudienceBulkAddResultDto, error) {
+	options := core.NewRequestOptions(opts...)
+	baseURL := internal.ResolveBaseURL(
+		options.BaseURL,
+		c.baseURL,
+		"https://api.mailmus.app",
+	)
+	endpointURL := internal.EncodeURL(
+		baseURL+"/projects/%v/audiences/%v/contacts/batch",
 		projectID,
 		id,
 	)

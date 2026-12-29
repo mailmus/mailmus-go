@@ -27,6 +27,12 @@ type BanUserDto struct {
 	EndUserMessage *string `json:"endUserMessage,omitempty" url:"-"`
 }
 
+type CreateUserDto struct {
+	Email string `json:"email" url:"-"`
+	// Your own ID for this person. Unique in the project.
+	ExternalUserID *string `json:"externalUserId,omitempty" url:"-"`
+}
+
 type EventsUsersRequest struct {
 	Limit *int `json:"-" url:"limit,omitempty"`
 	// The `nextCursor` of the previous page.
@@ -49,14 +55,25 @@ type ListUsersRequest struct {
 	Page *int `json:"-" url:"page,omitempty"`
 	// At most 200.
 	Limit *int `json:"-" url:"limit,omitempty"`
-	// Part of an email or phone number.
+	// Part of an email, a phone number, or your own identifier for the user (externalId).
 	Q            *string                       `json:"-" url:"q,omitempty"`
 	Status       *ListUsersRequestStatus       `json:"-" url:"status,omitempty"`
 	Verification *ListUsersRequestVerification `json:"-" url:"verification,omitempty"`
+	Mfa          *ListUsersRequestMfa          `json:"-" url:"mfa,omitempty"`
 	Provider     *ListUsersRequestProvider     `json:"-" url:"provider,omitempty"`
 	LastSignIn   *ListUsersRequestLastSignIn   `json:"-" url:"lastSignIn,omitempty"`
 	// Users banned or suspended right now for this reason. A sanction already over does not count.
 	SanctionReason *ListUsersRequestSanctionReason `json:"-" url:"sanctionReason,omitempty"`
+}
+
+type SendPasswordEmailDto struct {
+	// Where the user lands once the password is set. Must be one of the return addresses allowed for this project.
+	RedirectURI string `json:"redirectUri" url:"-"`
+}
+
+type SendVerificationEmailDto struct {
+	// Where the user lands after verifying. Must be one of the return addresses allowed for this project.
+	RedirectURI string `json:"redirectUri" url:"-"`
 }
 
 type SetRolesUsersRequest struct {
@@ -2566,6 +2583,28 @@ func NewListUsersRequestLastSignInFromString(s string) (ListUsersRequestLastSign
 }
 
 func (l ListUsersRequestLastSignIn) Ptr() *ListUsersRequestLastSignIn {
+	return &l
+}
+
+type ListUsersRequestMfa string
+
+const (
+	ListUsersRequestMfaEnabled  ListUsersRequestMfa = "ENABLED"
+	ListUsersRequestMfaDisabled ListUsersRequestMfa = "DISABLED"
+)
+
+func NewListUsersRequestMfaFromString(s string) (ListUsersRequestMfa, error) {
+	switch s {
+	case "ENABLED":
+		return ListUsersRequestMfaEnabled, nil
+	case "DISABLED":
+		return ListUsersRequestMfaDisabled, nil
+	}
+	var t ListUsersRequestMfa
+	return "", fmt.Errorf("%s is not a valid %T", s, t)
+}
+
+func (l ListUsersRequestMfa) Ptr() *ListUsersRequestMfa {
 	return &l
 }
 

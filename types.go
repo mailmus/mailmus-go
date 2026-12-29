@@ -517,6 +517,8 @@ type AuthSettingsResponseDto struct {
 	OrganizationsEnabled bool `json:"organizationsEnabled" url:"organizationsEnabled"`
 	// Language your users are served in: hosted sign-in pages and authentication emails.
 	Locale AuthSettingsResponseDtoLocale `json:"locale" url:"locale"`
+	// Whether a new user receives a welcome email once their address is confirmed.
+	WelcomeEmailEnabled bool `json:"welcomeEmailEnabled" url:"welcomeEmailEnabled"`
 	// On the free tier, only this number can receive an SMS code. The Pro tier lifts that restriction.
 	TestPhoneNumber     *string    `json:"testPhoneNumber,omitempty" url:"testPhoneNumber,omitempty"`
 	TestPhoneVerifiedAt *time.Time `json:"testPhoneVerifiedAt,omitempty" url:"testPhoneVerifiedAt,omitempty"`
@@ -637,6 +639,13 @@ func (a *AuthSettingsResponseDto) GetLocale() AuthSettingsResponseDtoLocale {
 		return ""
 	}
 	return a.Locale
+}
+
+func (a *AuthSettingsResponseDto) GetWelcomeEmailEnabled() bool {
+	if a == nil {
+		return false
+	}
+	return a.WelcomeEmailEnabled
 }
 
 func (a *AuthSettingsResponseDto) GetTestPhoneNumber() *string {
@@ -1387,6 +1396,133 @@ func (b *B2BSettingsResponseDto) String() string {
 	return fmt.Sprintf("%#v", b)
 }
 
+type ContactFilterDto struct {
+	Status *ContactFilterDtoStatus `json:"status,omitempty" url:"status,omitempty"`
+	// Added within the last 7 or 30 days.
+	Added *ContactFilterDtoAdded `json:"added,omitempty" url:"added,omitempty"`
+	// Part of the email address.
+	Q *string `json:"q,omitempty" url:"q,omitempty"`
+	// An attribute the contacts carry.
+	AttrKey *string `json:"attrKey,omitempty" url:"attrKey,omitempty"`
+	// The value of that attribute.
+	AttrValue *string `json:"attrValue,omitempty" url:"attrValue,omitempty"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (c *ContactFilterDto) GetStatus() *ContactFilterDtoStatus {
+	if c == nil {
+		return nil
+	}
+	return c.Status
+}
+
+func (c *ContactFilterDto) GetAdded() *ContactFilterDtoAdded {
+	if c == nil {
+		return nil
+	}
+	return c.Added
+}
+
+func (c *ContactFilterDto) GetQ() *string {
+	if c == nil {
+		return nil
+	}
+	return c.Q
+}
+
+func (c *ContactFilterDto) GetAttrKey() *string {
+	if c == nil {
+		return nil
+	}
+	return c.AttrKey
+}
+
+func (c *ContactFilterDto) GetAttrValue() *string {
+	if c == nil {
+		return nil
+	}
+	return c.AttrValue
+}
+
+func (c *ContactFilterDto) GetExtraProperties() map[string]interface{} {
+	return c.extraProperties
+}
+
+func (c *ContactFilterDto) UnmarshalJSON(data []byte) error {
+	type unmarshaler ContactFilterDto
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*c = ContactFilterDto(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *c)
+	if err != nil {
+		return err
+	}
+	c.extraProperties = extraProperties
+	c.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (c *ContactFilterDto) String() string {
+	if len(c.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(c.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(c); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", c)
+}
+
+// Added within the last 7 or 30 days.
+type ContactFilterDtoAdded string
+
+const (
+	ContactFilterDtoAddedLast7Days  ContactFilterDtoAdded = "LAST_7_DAYS"
+	ContactFilterDtoAddedLast30Days ContactFilterDtoAdded = "LAST_30_DAYS"
+)
+
+func NewContactFilterDtoAddedFromString(s string) (ContactFilterDtoAdded, error) {
+	switch s {
+	case "LAST_7_DAYS":
+		return ContactFilterDtoAddedLast7Days, nil
+	case "LAST_30_DAYS":
+		return ContactFilterDtoAddedLast30Days, nil
+	}
+	var t ContactFilterDtoAdded
+	return "", fmt.Errorf("%s is not a valid %T", s, t)
+}
+
+func (c ContactFilterDtoAdded) Ptr() *ContactFilterDtoAdded {
+	return &c
+}
+
+type ContactFilterDtoStatus string
+
+const (
+	ContactFilterDtoStatusActive       ContactFilterDtoStatus = "ACTIVE"
+	ContactFilterDtoStatusUnsubscribed ContactFilterDtoStatus = "UNSUBSCRIBED"
+)
+
+func NewContactFilterDtoStatusFromString(s string) (ContactFilterDtoStatus, error) {
+	switch s {
+	case "ACTIVE":
+		return ContactFilterDtoStatusActive, nil
+	case "UNSUBSCRIBED":
+		return ContactFilterDtoStatusUnsubscribed, nil
+	}
+	var t ContactFilterDtoStatus
+	return "", fmt.Errorf("%s is not a valid %T", s, t)
+}
+
+func (c ContactFilterDtoStatus) Ptr() *ContactFilterDtoStatus {
+	return &c
+}
+
 type ContactResponseDto struct {
 	ID    string `json:"id" url:"id"`
 	Email string `json:"email" url:"email"`
@@ -1655,6 +1791,85 @@ func (d DomainJoinResponseDtoReason) Ptr() *DomainJoinResponseDtoReason {
 	return &d
 }
 
+type EmailIdentityResponseDto struct {
+	// The name your users read as the sender; null when none can be shown.
+	Name *string `json:"name,omitempty" url:"name,omitempty"`
+	// Why no name is shown. `DEFAULT_NAME`: the project was never renamed. `UNPROVEN_BRAND`: the name is a known brand, and no verified domain of the project belongs to it.
+	NameWithheld *EmailIdentityResponseDtoNameWithheld `json:"nameWithheld,omitempty" url:"nameWithheld,omitempty"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (e *EmailIdentityResponseDto) GetName() *string {
+	if e == nil {
+		return nil
+	}
+	return e.Name
+}
+
+func (e *EmailIdentityResponseDto) GetNameWithheld() *EmailIdentityResponseDtoNameWithheld {
+	if e == nil {
+		return nil
+	}
+	return e.NameWithheld
+}
+
+func (e *EmailIdentityResponseDto) GetExtraProperties() map[string]interface{} {
+	return e.extraProperties
+}
+
+func (e *EmailIdentityResponseDto) UnmarshalJSON(data []byte) error {
+	type unmarshaler EmailIdentityResponseDto
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*e = EmailIdentityResponseDto(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *e)
+	if err != nil {
+		return err
+	}
+	e.extraProperties = extraProperties
+	e.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (e *EmailIdentityResponseDto) String() string {
+	if len(e.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(e.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(e); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", e)
+}
+
+// Why no name is shown. `DEFAULT_NAME`: the project was never renamed. `UNPROVEN_BRAND`: the name is a known brand, and no verified domain of the project belongs to it.
+type EmailIdentityResponseDtoNameWithheld string
+
+const (
+	EmailIdentityResponseDtoNameWithheldDefaultName   EmailIdentityResponseDtoNameWithheld = "DEFAULT_NAME"
+	EmailIdentityResponseDtoNameWithheldUnprovenBrand EmailIdentityResponseDtoNameWithheld = "UNPROVEN_BRAND"
+)
+
+func NewEmailIdentityResponseDtoNameWithheldFromString(s string) (EmailIdentityResponseDtoNameWithheld, error) {
+	switch s {
+	case "DEFAULT_NAME":
+		return EmailIdentityResponseDtoNameWithheldDefaultName, nil
+	case "UNPROVEN_BRAND":
+		return EmailIdentityResponseDtoNameWithheldUnprovenBrand, nil
+	}
+	var t EmailIdentityResponseDtoNameWithheld
+	return "", fmt.Errorf("%s is not a valid %T", s, t)
+}
+
+func (e EmailIdentityResponseDtoNameWithheld) Ptr() *EmailIdentityResponseDtoNameWithheld {
+	return &e
+}
+
 type EntitlementResponseDto struct {
 	FeatureKey string                      `json:"featureKey" url:"featureKey"`
 	Type       *EntitlementResponseDtoType `json:"type,omitempty" url:"type,omitempty"`
@@ -1872,6 +2087,144 @@ func (h *HostedDomainResolveResponseDto) String() string {
 	return fmt.Sprintf("%#v", h)
 }
 
+type InvitationRequirementDto struct {
+	// SIGN_IN_METHOD: Mailmus Auth turned on with a way to sign in. PUBLISHABLE_KEY: a publishable key on the project. RETURN_ADDRESS: `invitationReturnUrl`, among the allowed return addresses of Mailmus Auth.
+	Key InvitationRequirementDtoKey `json:"key" url:"key"`
+	// True once it is set up.
+	Done bool `json:"done" url:"done"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (i *InvitationRequirementDto) GetKey() InvitationRequirementDtoKey {
+	if i == nil {
+		return ""
+	}
+	return i.Key
+}
+
+func (i *InvitationRequirementDto) GetDone() bool {
+	if i == nil {
+		return false
+	}
+	return i.Done
+}
+
+func (i *InvitationRequirementDto) GetExtraProperties() map[string]interface{} {
+	return i.extraProperties
+}
+
+func (i *InvitationRequirementDto) UnmarshalJSON(data []byte) error {
+	type unmarshaler InvitationRequirementDto
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*i = InvitationRequirementDto(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *i)
+	if err != nil {
+		return err
+	}
+	i.extraProperties = extraProperties
+	i.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (i *InvitationRequirementDto) String() string {
+	if len(i.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(i.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(i); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", i)
+}
+
+// SIGN_IN_METHOD: Mailmus Auth turned on with a way to sign in. PUBLISHABLE_KEY: a publishable key on the project. RETURN_ADDRESS: `invitationReturnUrl`, among the allowed return addresses of Mailmus Auth.
+type InvitationRequirementDtoKey string
+
+const (
+	InvitationRequirementDtoKeySignInMethod   InvitationRequirementDtoKey = "SIGN_IN_METHOD"
+	InvitationRequirementDtoKeyPublishableKey InvitationRequirementDtoKey = "PUBLISHABLE_KEY"
+	InvitationRequirementDtoKeyReturnAddress  InvitationRequirementDtoKey = "RETURN_ADDRESS"
+)
+
+func NewInvitationRequirementDtoKeyFromString(s string) (InvitationRequirementDtoKey, error) {
+	switch s {
+	case "SIGN_IN_METHOD":
+		return InvitationRequirementDtoKeySignInMethod, nil
+	case "PUBLISHABLE_KEY":
+		return InvitationRequirementDtoKeyPublishableKey, nil
+	case "RETURN_ADDRESS":
+		return InvitationRequirementDtoKeyReturnAddress, nil
+	}
+	var t InvitationRequirementDtoKey
+	return "", fmt.Errorf("%s is not a valid %T", s, t)
+}
+
+func (i InvitationRequirementDtoKey) Ptr() *InvitationRequirementDtoKey {
+	return &i
+}
+
+type InvitationRequirementsDto struct {
+	// True if invitations can be sent. While false, creating or resending one answers 422.
+	Ready bool `json:"ready" url:"ready"`
+	// What the Mailmus invitation page needs, in the order to set it up. Empty when `invitationUrl` sends people to your own page.
+	Requirements []*InvitationRequirementDto `json:"requirements,omitempty" url:"requirements,omitempty"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (i *InvitationRequirementsDto) GetReady() bool {
+	if i == nil {
+		return false
+	}
+	return i.Ready
+}
+
+func (i *InvitationRequirementsDto) GetRequirements() []*InvitationRequirementDto {
+	if i == nil {
+		return nil
+	}
+	return i.Requirements
+}
+
+func (i *InvitationRequirementsDto) GetExtraProperties() map[string]interface{} {
+	return i.extraProperties
+}
+
+func (i *InvitationRequirementsDto) UnmarshalJSON(data []byte) error {
+	type unmarshaler InvitationRequirementsDto
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*i = InvitationRequirementsDto(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *i)
+	if err != nil {
+		return err
+	}
+	i.extraProperties = extraProperties
+	i.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (i *InvitationRequirementsDto) String() string {
+	if len(i.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(i.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(i); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", i)
+}
+
 type MfaChallengeResponseDto struct {
 	MfaRequired bool `json:"mfaRequired" url:"mfaRequired"`
 	// Pass to exchange for a real session via POST auth/mfa/verify. It is not an accessToken: it grants access to nothing.
@@ -2084,12 +2437,14 @@ type OrganizationDetailResponseDto struct {
 	Slug      string                 `json:"slug" url:"slug"`
 	Metadata  map[string]interface{} `json:"metadata,omitempty" url:"metadata,omitempty"`
 	// Identifier of this company in your own system.
-	ExternalID             *string                             `json:"externalId,omitempty" url:"externalId,omitempty"`
-	Status                 OrganizationDetailResponseDtoStatus `json:"status" url:"status"`
-	CreatedAt              time.Time                           `json:"createdAt" url:"createdAt"`
-	UpdatedAt              time.Time                           `json:"updatedAt" url:"updatedAt"`
-	MemberCount            float64                             `json:"memberCount" url:"memberCount"`
-	PendingInvitationCount float64                             `json:"pendingInvitationCount" url:"pendingInvitationCount"`
+	ExternalID  *string                             `json:"externalId,omitempty" url:"externalId,omitempty"`
+	Status      OrganizationDetailResponseDtoStatus `json:"status" url:"status"`
+	CreatedAt   time.Time                           `json:"createdAt" url:"createdAt"`
+	UpdatedAt   time.Time                           `json:"updatedAt" url:"updatedAt"`
+	MemberCount float64                             `json:"memberCount" url:"memberCount"`
+	// Whether this organization counts toward the active organizations of your plan: two organization members or more, one of whom has come back to sign in with Mailmus Auth after their first day.
+	CountsAsActive         bool    `json:"countsAsActive" url:"countsAsActive"`
+	PendingInvitationCount float64 `json:"pendingInvitationCount" url:"pendingInvitationCount"`
 
 	extraProperties map[string]interface{}
 	rawJSON         json.RawMessage
@@ -2163,6 +2518,13 @@ func (o *OrganizationDetailResponseDto) GetMemberCount() float64 {
 		return 0
 	}
 	return o.MemberCount
+}
+
+func (o *OrganizationDetailResponseDto) GetCountsAsActive() bool {
+	if o == nil {
+		return false
+	}
+	return o.CountsAsActive
 }
 
 func (o *OrganizationDetailResponseDto) GetPendingInvitationCount() float64 {
@@ -2492,6 +2854,8 @@ type OrganizationEventDto struct {
 	ActorLabel *string `json:"actorLabel,omitempty" url:"actorLabel,omitempty"`
 	// The person this event is about, when it is about someone.
 	SubjectUserID *string `json:"subjectUserId,omitempty" url:"subjectUserId,omitempty"`
+	// How to name the person this event is about: their email, else their phone, else your own user ID. Read when the history is listed, so a person since deleted is no longer named.
+	SubjectLabel *string `json:"subjectLabel,omitempty" url:"subjectLabel,omitempty"`
 	// What else the event carries. Its shape follows the type.
 	Metadata   map[string]interface{} `json:"metadata,omitempty" url:"metadata,omitempty"`
 	OccurredAt time.Time              `json:"occurredAt" url:"occurredAt"`
@@ -2540,6 +2904,13 @@ func (o *OrganizationEventDto) GetSubjectUserID() *string {
 		return nil
 	}
 	return o.SubjectUserID
+}
+
+func (o *OrganizationEventDto) GetSubjectLabel() *string {
+	if o == nil {
+		return nil
+	}
+	return o.SubjectLabel
 }
 
 func (o *OrganizationEventDto) GetMetadata() map[string]interface{} {
@@ -2682,6 +3053,77 @@ func (o *OrganizationEventsPageDto) UnmarshalJSON(data []byte) error {
 }
 
 func (o *OrganizationEventsPageDto) String() string {
+	if len(o.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(o.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(o); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", o)
+}
+
+type OrganizationInvitationListResponseDto struct {
+	Data []*OrganizationInvitationResponseDto `json:"data,omitempty" url:"data,omitempty"`
+	// Invitations matching the query, all pages.
+	Total float64 `json:"total" url:"total"`
+	Page  float64 `json:"page" url:"page"`
+	Pages float64 `json:"pages" url:"pages"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (o *OrganizationInvitationListResponseDto) GetData() []*OrganizationInvitationResponseDto {
+	if o == nil {
+		return nil
+	}
+	return o.Data
+}
+
+func (o *OrganizationInvitationListResponseDto) GetTotal() float64 {
+	if o == nil {
+		return 0
+	}
+	return o.Total
+}
+
+func (o *OrganizationInvitationListResponseDto) GetPage() float64 {
+	if o == nil {
+		return 0
+	}
+	return o.Page
+}
+
+func (o *OrganizationInvitationListResponseDto) GetPages() float64 {
+	if o == nil {
+		return 0
+	}
+	return o.Pages
+}
+
+func (o *OrganizationInvitationListResponseDto) GetExtraProperties() map[string]interface{} {
+	return o.extraProperties
+}
+
+func (o *OrganizationInvitationListResponseDto) UnmarshalJSON(data []byte) error {
+	type unmarshaler OrganizationInvitationListResponseDto
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*o = OrganizationInvitationListResponseDto(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *o)
+	if err != nil {
+		return err
+	}
+	o.extraProperties = extraProperties
+	o.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (o *OrganizationInvitationListResponseDto) String() string {
 	if len(o.rawJSON) > 0 {
 		if value, err := internal.StringifyJSON(o.rawJSON); err == nil {
 			return value
@@ -3011,6 +3453,8 @@ type OrganizationListItemResponseDto struct {
 	CreatedAt   time.Time                             `json:"createdAt" url:"createdAt"`
 	UpdatedAt   time.Time                             `json:"updatedAt" url:"updatedAt"`
 	MemberCount float64                               `json:"memberCount" url:"memberCount"`
+	// Whether this organization counts toward the active organizations of your plan: two organization members or more, one of whom has come back to sign in with Mailmus Auth after their first day.
+	CountsAsActive bool `json:"countsAsActive" url:"countsAsActive"`
 
 	extraProperties map[string]interface{}
 	rawJSON         json.RawMessage
@@ -3084,6 +3528,13 @@ func (o *OrganizationListItemResponseDto) GetMemberCount() float64 {
 		return 0
 	}
 	return o.MemberCount
+}
+
+func (o *OrganizationListItemResponseDto) GetCountsAsActive() bool {
+	if o == nil {
+		return false
+	}
+	return o.CountsAsActive
 }
 
 func (o *OrganizationListItemResponseDto) GetExtraProperties() map[string]interface{} {
@@ -3160,6 +3611,148 @@ func NewOrganizationListItemResponseDtoStatusFromString(s string) (OrganizationL
 
 func (o OrganizationListItemResponseDtoStatus) Ptr() *OrganizationListItemResponseDtoStatus {
 	return &o
+}
+
+type OrganizationListResponseDto struct {
+	Data []*OrganizationListItemResponseDto `json:"data,omitempty" url:"data,omitempty"`
+	// Organizations matching the query, all pages.
+	Total float64 `json:"total" url:"total"`
+	Page  float64 `json:"page" url:"page"`
+	Pages float64 `json:"pages" url:"pages"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (o *OrganizationListResponseDto) GetData() []*OrganizationListItemResponseDto {
+	if o == nil {
+		return nil
+	}
+	return o.Data
+}
+
+func (o *OrganizationListResponseDto) GetTotal() float64 {
+	if o == nil {
+		return 0
+	}
+	return o.Total
+}
+
+func (o *OrganizationListResponseDto) GetPage() float64 {
+	if o == nil {
+		return 0
+	}
+	return o.Page
+}
+
+func (o *OrganizationListResponseDto) GetPages() float64 {
+	if o == nil {
+		return 0
+	}
+	return o.Pages
+}
+
+func (o *OrganizationListResponseDto) GetExtraProperties() map[string]interface{} {
+	return o.extraProperties
+}
+
+func (o *OrganizationListResponseDto) UnmarshalJSON(data []byte) error {
+	type unmarshaler OrganizationListResponseDto
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*o = OrganizationListResponseDto(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *o)
+	if err != nil {
+		return err
+	}
+	o.extraProperties = extraProperties
+	o.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (o *OrganizationListResponseDto) String() string {
+	if len(o.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(o.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(o); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", o)
+}
+
+type OrganizationMemberListResponseDto struct {
+	Data []*OrganizationMemberResponseDto `json:"data,omitempty" url:"data,omitempty"`
+	// Members matching the query, all pages.
+	Total float64 `json:"total" url:"total"`
+	Page  float64 `json:"page" url:"page"`
+	Pages float64 `json:"pages" url:"pages"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (o *OrganizationMemberListResponseDto) GetData() []*OrganizationMemberResponseDto {
+	if o == nil {
+		return nil
+	}
+	return o.Data
+}
+
+func (o *OrganizationMemberListResponseDto) GetTotal() float64 {
+	if o == nil {
+		return 0
+	}
+	return o.Total
+}
+
+func (o *OrganizationMemberListResponseDto) GetPage() float64 {
+	if o == nil {
+		return 0
+	}
+	return o.Page
+}
+
+func (o *OrganizationMemberListResponseDto) GetPages() float64 {
+	if o == nil {
+		return 0
+	}
+	return o.Pages
+}
+
+func (o *OrganizationMemberListResponseDto) GetExtraProperties() map[string]interface{} {
+	return o.extraProperties
+}
+
+func (o *OrganizationMemberListResponseDto) UnmarshalJSON(data []byte) error {
+	type unmarshaler OrganizationMemberListResponseDto
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*o = OrganizationMemberListResponseDto(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *o)
+	if err != nil {
+		return err
+	}
+	o.extraProperties = extraProperties
+	o.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (o *OrganizationMemberListResponseDto) String() string {
+	if len(o.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(o.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(o); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", o)
 }
 
 type OrganizationMemberRemovedResponseDto struct {
@@ -3646,6 +4239,71 @@ func NewOrganizationMembershipResponseDtoStatusFromString(s string) (Organizatio
 
 func (o OrganizationMembershipResponseDtoStatus) Ptr() *OrganizationMembershipResponseDtoStatus {
 	return &o
+}
+
+type OrganizationOwnerDto struct {
+	// Identifier of an existing Mailmus Auth user. Provide this or externalUserId, not both.
+	UserID *string `json:"userId,omitempty" url:"userId,omitempty"`
+	// Identifier of this person in your own system, when you authenticate them yourself. Unknown values create the member, with no credentials and no session.
+	ExternalUserID *string `json:"externalUserId,omitempty" url:"externalUserId,omitempty"`
+	// Email address of an external member. Optional, and only read when externalUserId is given: it is what lets this person keep their memberships if you later move authentication to Mailmus.
+	Email *string `json:"email,omitempty" url:"email,omitempty"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (o *OrganizationOwnerDto) GetUserID() *string {
+	if o == nil {
+		return nil
+	}
+	return o.UserID
+}
+
+func (o *OrganizationOwnerDto) GetExternalUserID() *string {
+	if o == nil {
+		return nil
+	}
+	return o.ExternalUserID
+}
+
+func (o *OrganizationOwnerDto) GetEmail() *string {
+	if o == nil {
+		return nil
+	}
+	return o.Email
+}
+
+func (o *OrganizationOwnerDto) GetExtraProperties() map[string]interface{} {
+	return o.extraProperties
+}
+
+func (o *OrganizationOwnerDto) UnmarshalJSON(data []byte) error {
+	type unmarshaler OrganizationOwnerDto
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*o = OrganizationOwnerDto(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *o)
+	if err != nil {
+		return err
+	}
+	o.extraProperties = extraProperties
+	o.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (o *OrganizationOwnerDto) String() string {
+	if len(o.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(o.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(o); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", o)
 }
 
 type OrganizationResponseDto struct {
@@ -4956,6 +5614,53 @@ func (s *SignInSuccessResponseDto) String() string {
 	return fmt.Sprintf("%#v", s)
 }
 
+type SigningKeyResponseDto struct {
+	// The active signing key; null while Auth was never enabled on the project.
+	Current *SigningKeySummaryDto `json:"current,omitempty" url:"current,omitempty"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (s *SigningKeyResponseDto) GetCurrent() *SigningKeySummaryDto {
+	if s == nil {
+		return nil
+	}
+	return s.Current
+}
+
+func (s *SigningKeyResponseDto) GetExtraProperties() map[string]interface{} {
+	return s.extraProperties
+}
+
+func (s *SigningKeyResponseDto) UnmarshalJSON(data []byte) error {
+	type unmarshaler SigningKeyResponseDto
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*s = SigningKeyResponseDto(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *s)
+	if err != nil {
+		return err
+	}
+	s.extraProperties = extraProperties
+	s.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (s *SigningKeyResponseDto) String() string {
+	if len(s.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(s.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(s); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", s)
+}
+
 type SigningKeyRotationResponseDto struct {
 	// Identifier of the new key, the one in the token `kid` claim.
 	Kid       string    `json:"kid" url:"kid"`
@@ -5018,6 +5723,101 @@ func (s *SigningKeyRotationResponseDto) MarshalJSON() ([]byte, error) {
 }
 
 func (s *SigningKeyRotationResponseDto) String() string {
+	if len(s.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(s.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(s); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", s)
+}
+
+type SigningKeySummaryDto struct {
+	// Identifier of the active key, the one in the token `kid` claim.
+	Kid string `json:"kid" url:"kid"`
+	// Signature algorithm, as in the JWKS `alg`.
+	Algorithm string    `json:"algorithm" url:"algorithm"`
+	CreatedAt time.Time `json:"createdAt" url:"createdAt"`
+	// When a key was last replaced; null when it never was.
+	LastRotatedAt *time.Time `json:"lastRotatedAt,omitempty" url:"lastRotatedAt,omitempty"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (s *SigningKeySummaryDto) GetKid() string {
+	if s == nil {
+		return ""
+	}
+	return s.Kid
+}
+
+func (s *SigningKeySummaryDto) GetAlgorithm() string {
+	if s == nil {
+		return ""
+	}
+	return s.Algorithm
+}
+
+func (s *SigningKeySummaryDto) GetCreatedAt() time.Time {
+	if s == nil {
+		return time.Time{}
+	}
+	return s.CreatedAt
+}
+
+func (s *SigningKeySummaryDto) GetLastRotatedAt() *time.Time {
+	if s == nil {
+		return nil
+	}
+	return s.LastRotatedAt
+}
+
+func (s *SigningKeySummaryDto) GetExtraProperties() map[string]interface{} {
+	return s.extraProperties
+}
+
+func (s *SigningKeySummaryDto) UnmarshalJSON(data []byte) error {
+	type embed SigningKeySummaryDto
+	var unmarshaler = struct {
+		embed
+		CreatedAt     *internal.DateTime `json:"createdAt"`
+		LastRotatedAt *internal.DateTime `json:"lastRotatedAt,omitempty"`
+	}{
+		embed: embed(*s),
+	}
+	if err := json.Unmarshal(data, &unmarshaler); err != nil {
+		return err
+	}
+	*s = SigningKeySummaryDto(unmarshaler.embed)
+	s.CreatedAt = unmarshaler.CreatedAt.Time()
+	s.LastRotatedAt = unmarshaler.LastRotatedAt.TimePtr()
+	extraProperties, err := internal.ExtractExtraProperties(data, *s)
+	if err != nil {
+		return err
+	}
+	s.extraProperties = extraProperties
+	s.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (s *SigningKeySummaryDto) MarshalJSON() ([]byte, error) {
+	type embed SigningKeySummaryDto
+	var marshaler = struct {
+		embed
+		CreatedAt     *internal.DateTime `json:"createdAt"`
+		LastRotatedAt *internal.DateTime `json:"lastRotatedAt,omitempty"`
+	}{
+		embed:         embed(*s),
+		CreatedAt:     internal.NewDateTime(s.CreatedAt),
+		LastRotatedAt: internal.NewOptionalDateTime(s.LastRotatedAt),
+	}
+	return json.Marshal(marshaler)
+}
+
+func (s *SigningKeySummaryDto) String() string {
 	if len(s.rawJSON) > 0 {
 		if value, err := internal.StringifyJSON(s.rawJSON); err == nil {
 			return value

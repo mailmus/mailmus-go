@@ -36,8 +36,9 @@ func (c *Client) List(
 	ctx context.Context,
 	projectID string,
 	id string,
+	request *b2b.ListMembersRequest,
 	opts ...option.RequestOption,
-) ([]*mailmusgo.OrganizationMemberResponseDto, error) {
+) (*mailmusgo.OrganizationMemberListResponseDto, error) {
 	options := core.NewRequestOptions(opts...)
 	baseURL := internal.ResolveBaseURL(
 		options.BaseURL,
@@ -49,12 +50,19 @@ func (c *Client) List(
 		projectID,
 		id,
 	)
+	queryParams, err := internal.QueryValues(request)
+	if err != nil {
+		return nil, err
+	}
+	if len(queryParams) > 0 {
+		endpointURL += "?" + queryParams.Encode()
+	}
 	headers := internal.MergeHeaders(
 		c.header.Clone(),
 		options.ToHeader(),
 	)
 
-	var response []*mailmusgo.OrganizationMemberResponseDto
+	var response *mailmusgo.OrganizationMemberListResponseDto
 	if err := c.caller.Call(
 		ctx,
 		&internal.CallParams{

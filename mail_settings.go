@@ -11,6 +11,8 @@ import (
 type MailSettingsResponseDto struct {
 	// True if this project uses Mail. It shows Mail in your dashboard; sending through the API works either way.
 	Enabled bool `json:"enabled" url:"enabled"`
+	// Language of the unsubscribe link added to your campaigns and automations, and of the page it opens.
+	Locale MailSettingsResponseDtoLocale `json:"locale" url:"locale"`
 
 	extraProperties map[string]interface{}
 	rawJSON         json.RawMessage
@@ -21,6 +23,13 @@ func (m *MailSettingsResponseDto) GetEnabled() bool {
 		return false
 	}
 	return m.Enabled
+}
+
+func (m *MailSettingsResponseDto) GetLocale() MailSettingsResponseDtoLocale {
+	if m == nil {
+		return ""
+	}
+	return m.Locale
 }
 
 func (m *MailSettingsResponseDto) GetExtraProperties() map[string]interface{} {
@@ -55,7 +64,55 @@ func (m *MailSettingsResponseDto) String() string {
 	return fmt.Sprintf("%#v", m)
 }
 
+// Language of the unsubscribe link added to your campaigns and automations, and of the page it opens.
+type MailSettingsResponseDtoLocale string
+
+const (
+	MailSettingsResponseDtoLocaleEn MailSettingsResponseDtoLocale = "en"
+	MailSettingsResponseDtoLocaleFr MailSettingsResponseDtoLocale = "fr"
+)
+
+func NewMailSettingsResponseDtoLocaleFromString(s string) (MailSettingsResponseDtoLocale, error) {
+	switch s {
+	case "en":
+		return MailSettingsResponseDtoLocaleEn, nil
+	case "fr":
+		return MailSettingsResponseDtoLocaleFr, nil
+	}
+	var t MailSettingsResponseDtoLocale
+	return "", fmt.Errorf("%s is not a valid %T", s, t)
+}
+
+func (m MailSettingsResponseDtoLocale) Ptr() *MailSettingsResponseDtoLocale {
+	return &m
+}
+
+// Language of the unsubscribe link added to your campaigns and automations, and of the page it opens. English by default.
+type UpdateMailSettingsDtoLocale string
+
+const (
+	UpdateMailSettingsDtoLocaleEn UpdateMailSettingsDtoLocale = "en"
+	UpdateMailSettingsDtoLocaleFr UpdateMailSettingsDtoLocale = "fr"
+)
+
+func NewUpdateMailSettingsDtoLocaleFromString(s string) (UpdateMailSettingsDtoLocale, error) {
+	switch s {
+	case "en":
+		return UpdateMailSettingsDtoLocaleEn, nil
+	case "fr":
+		return UpdateMailSettingsDtoLocaleFr, nil
+	}
+	var t UpdateMailSettingsDtoLocale
+	return "", fmt.Errorf("%s is not a valid %T", s, t)
+}
+
+func (u UpdateMailSettingsDtoLocale) Ptr() *UpdateMailSettingsDtoLocale {
+	return &u
+}
+
 type UpdateMailSettingsDto struct {
 	// Turns Mail on for this project in your dashboard.
-	Enabled bool `json:"enabled" url:"-"`
+	Enabled *bool `json:"enabled,omitempty" url:"-"`
+	// Language of the unsubscribe link added to your campaigns and automations, and of the page it opens. English by default.
+	Locale *UpdateMailSettingsDtoLocale `json:"locale,omitempty" url:"-"`
 }

@@ -139,4 +139,6 @@ type UpdateTemplateDto struct {
 	Name        string                 `json:"name" url:"-"`
 	BuilderJSON map[string]interface{} `json:"builderJson,omitempty" url:"-"`
 	HTML        string                 `json:"html" url:"-"`
+	// The `updatedAt` of the template this change was made from. If it changed since, nothing is saved and the answer is 409 TEMPLATE_CHANGED_ELSEWHERE: read it again first.
+	ExpectedUpdatedAt *string `json:"expectedUpdatedAt,omitempty" url:"-"`
 }

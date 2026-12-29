@@ -136,7 +136,7 @@ func (c *Client) SignUp(
 	projectID string,
 	request *mailmusgo.SignUpDto,
 	opts ...option.RequestOption,
-) (*mailmusgo.SignUpAuthResponse, error) {
+) (*mailmusgo.SignUpSuccessResponseDto, error) {
 	options := core.NewRequestOptions(opts...)
 	baseURL := internal.ResolveBaseURL(
 		options.BaseURL,
@@ -153,7 +153,7 @@ func (c *Client) SignUp(
 	)
 	headers.Set("Content-Type", "application/json")
 
-	var response *mailmusgo.SignUpAuthResponse
+	var response *mailmusgo.SignUpSuccessResponseDto
 	if err := c.caller.Call(
 		ctx,
 		&internal.CallParams{

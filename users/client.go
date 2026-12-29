@@ -80,6 +80,48 @@ func (c *Client) List(
 	return response, nil
 }
 
+func (c *Client) Create(
+	ctx context.Context,
+	projectID string,
+	request *mailmusgo.CreateUserDto,
+	opts ...option.RequestOption,
+) (*mailmusgo.UserDetailResponseDto, error) {
+	options := core.NewRequestOptions(opts...)
+	baseURL := internal.ResolveBaseURL(
+		options.BaseURL,
+		c.baseURL,
+		"https://api.mailmus.app",
+	)
+	endpointURL := internal.EncodeURL(
+		baseURL+"/projects/%v/users",
+		projectID,
+	)
+	headers := internal.MergeHeaders(
+		c.header.Clone(),
+		options.ToHeader(),
+	)
+	headers.Set("Content-Type", "application/json")
+
+	var response *mailmusgo.UserDetailResponseDto
+	if err := c.caller.Call(
+		ctx,
+		&internal.CallParams{
+			URL:             endpointURL,
+			Method:          http.MethodPost,
+			Headers:         headers,
+			MaxAttempts:     options.MaxAttempts,
+			BodyProperties:  options.BodyProperties,
+			QueryParameters: options.QueryParameters,
+			Client:          options.HTTPClient,
+			Request:         request,
+			Response:        &response,
+		},
+	); err != nil {
+		return nil, err
+	}
+	return response, nil
+}
+
 func (c *Client) Stats(
 	ctx context.Context,
 	projectID string,
@@ -417,6 +459,92 @@ func (c *Client) Link(
 		return nil, err
 	}
 	return response, nil
+}
+
+// Refused with a code when the user has no email (USER_HAS_NO_EMAIL), is already verified (EMAIL_ALREADY_VERIFIED), redirectUri is not allowed (REDIRECT_URL_NOT_ALLOWED), the project has no publishable key (NO_PUBLISHABLE_KEY), or an email went less than a minute ago (VERIFICATION_EMAIL_TOO_SOON).
+func (c *Client) SendVerificationEmail(
+	ctx context.Context,
+	projectID string,
+	id string,
+	request *mailmusgo.SendVerificationEmailDto,
+	opts ...option.RequestOption,
+) error {
+	options := core.NewRequestOptions(opts...)
+	baseURL := internal.ResolveBaseURL(
+		options.BaseURL,
+		c.baseURL,
+		"https://api.mailmus.app",
+	)
+	endpointURL := internal.EncodeURL(
+		baseURL+"/projects/%v/users/%v/verification-email",
+		projectID,
+		id,
+	)
+	headers := internal.MergeHeaders(
+		c.header.Clone(),
+		options.ToHeader(),
+	)
+	headers.Set("Content-Type", "application/json")
+
+	if err := c.caller.Call(
+		ctx,
+		&internal.CallParams{
+			URL:             endpointURL,
+			Method:          http.MethodPost,
+			Headers:         headers,
+			MaxAttempts:     options.MaxAttempts,
+			BodyProperties:  options.BodyProperties,
+			QueryParameters: options.QueryParameters,
+			Client:          options.HTTPClient,
+			Request:         request,
+		},
+	); err != nil {
+		return err
+	}
+	return nil
+}
+
+// A first password for a user who has none, a reset otherwise. Refused with a code when the user has no email (USER_HAS_NO_EMAIL), the project does not sign in with a password (PASSWORD_SIGN_IN_DISABLED), redirectUri is not allowed (REDIRECT_URL_NOT_ALLOWED), the project has no publishable key (NO_PUBLISHABLE_KEY), or an email went less than a minute ago (PASSWORD_EMAIL_TOO_SOON).
+func (c *Client) SendPasswordEmail(
+	ctx context.Context,
+	projectID string,
+	id string,
+	request *mailmusgo.SendPasswordEmailDto,
+	opts ...option.RequestOption,
+) error {
+	options := core.NewRequestOptions(opts...)
+	baseURL := internal.ResolveBaseURL(
+		options.BaseURL,
+		c.baseURL,
+		"https://api.mailmus.app",
+	)
+	endpointURL := internal.EncodeURL(
+		baseURL+"/projects/%v/users/%v/password-email",
+		projectID,
+		id,
+	)
+	headers := internal.MergeHeaders(
+		c.header.Clone(),
+		options.ToHeader(),
+	)
+	headers.Set("Content-Type", "application/json")
+
+	if err := c.caller.Call(
+		ctx,
+		&internal.CallParams{
+			URL:             endpointURL,
+			Method:          http.MethodPost,
+			Headers:         headers,
+			MaxAttempts:     options.MaxAttempts,
+			BodyProperties:  options.BodyProperties,
+			QueryParameters: options.QueryParameters,
+			Client:          options.HTTPClient,
+			Request:         request,
+		},
+	); err != nil {
+		return err
+	}
+	return nil
 }
 
 func (c *Client) Impersonate(

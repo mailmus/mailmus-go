@@ -113,6 +113,84 @@ func (c *Client) Update(
 	return response, nil
 }
 
+func (c *Client) EmailIdentity(
+	ctx context.Context,
+	projectID string,
+	opts ...option.RequestOption,
+) (*mailmusgo.EmailIdentityResponseDto, error) {
+	options := core.NewRequestOptions(opts...)
+	baseURL := internal.ResolveBaseURL(
+		options.BaseURL,
+		c.baseURL,
+		"https://api.mailmus.app",
+	)
+	endpointURL := internal.EncodeURL(
+		baseURL+"/projects/%v/auth-settings/email-identity",
+		projectID,
+	)
+	headers := internal.MergeHeaders(
+		c.header.Clone(),
+		options.ToHeader(),
+	)
+
+	var response *mailmusgo.EmailIdentityResponseDto
+	if err := c.caller.Call(
+		ctx,
+		&internal.CallParams{
+			URL:             endpointURL,
+			Method:          http.MethodGet,
+			Headers:         headers,
+			MaxAttempts:     options.MaxAttempts,
+			BodyProperties:  options.BodyProperties,
+			QueryParameters: options.QueryParameters,
+			Client:          options.HTTPClient,
+			Response:        &response,
+		},
+	); err != nil {
+		return nil, err
+	}
+	return response, nil
+}
+
+func (c *Client) SigningKey(
+	ctx context.Context,
+	projectID string,
+	opts ...option.RequestOption,
+) (*mailmusgo.SigningKeyResponseDto, error) {
+	options := core.NewRequestOptions(opts...)
+	baseURL := internal.ResolveBaseURL(
+		options.BaseURL,
+		c.baseURL,
+		"https://api.mailmus.app",
+	)
+	endpointURL := internal.EncodeURL(
+		baseURL+"/projects/%v/auth-settings/signing-key",
+		projectID,
+	)
+	headers := internal.MergeHeaders(
+		c.header.Clone(),
+		options.ToHeader(),
+	)
+
+	var response *mailmusgo.SigningKeyResponseDto
+	if err := c.caller.Call(
+		ctx,
+		&internal.CallParams{
+			URL:             endpointURL,
+			Method:          http.MethodGet,
+			Headers:         headers,
+			MaxAttempts:     options.MaxAttempts,
+			BodyProperties:  options.BodyProperties,
+			QueryParameters: options.QueryParameters,
+			Client:          options.HTTPClient,
+			Response:        &response,
+		},
+	); err != nil {
+		return nil, err
+	}
+	return response, nil
+}
+
 func (c *Client) RotateSigningKey(
 	ctx context.Context,
 	projectID string,

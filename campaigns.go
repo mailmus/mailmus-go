@@ -150,7 +150,9 @@ type CampaignDetailResponseDto struct {
 	Status      CampaignDetailResponseDtoStatus `json:"status" url:"status"`
 	ScheduledAt *time.Time                      `json:"scheduledAt,omitempty" url:"scheduledAt,omitempty"`
 	SentAt      *time.Time                      `json:"sentAt,omitempty" url:"sentAt,omitempty"`
-	TemplateID  string                          `json:"templateId" url:"templateId"`
+	// Set when a scheduled campaign could not leave because sending is paused or the owner has not confirmed their email: it waits until this date, then goes back to draft. Null again once it is sent or gets a new date.
+	SendHeldUntil *time.Time `json:"sendHeldUntil,omitempty" url:"sendHeldUntil,omitempty"`
+	TemplateID    string     `json:"templateId" url:"templateId"`
 	// Sending domain, which must be verified.
 	DomainID string `json:"domainId" url:"domainId"`
 	// Audience the campaign is sent to.
@@ -236,6 +238,13 @@ func (c *CampaignDetailResponseDto) GetSentAt() *time.Time {
 		return nil
 	}
 	return c.SentAt
+}
+
+func (c *CampaignDetailResponseDto) GetSendHeldUntil() *time.Time {
+	if c == nil {
+		return nil
+	}
+	return c.SendHeldUntil
 }
 
 func (c *CampaignDetailResponseDto) GetTemplateID() string {
@@ -346,6 +355,7 @@ func (c *CampaignDetailResponseDto) UnmarshalJSON(data []byte) error {
 		embed
 		ScheduledAt     *internal.DateTime `json:"scheduledAt,omitempty"`
 		SentAt          *internal.DateTime `json:"sentAt,omitempty"`
+		SendHeldUntil   *internal.DateTime `json:"sendHeldUntil,omitempty"`
 		AbTestStartedAt *internal.DateTime `json:"abTestStartedAt,omitempty"`
 		CreatedAt       *internal.DateTime `json:"createdAt"`
 		UpdatedAt       *internal.DateTime `json:"updatedAt"`
@@ -358,6 +368,7 @@ func (c *CampaignDetailResponseDto) UnmarshalJSON(data []byte) error {
 	*c = CampaignDetailResponseDto(unmarshaler.embed)
 	c.ScheduledAt = unmarshaler.ScheduledAt.TimePtr()
 	c.SentAt = unmarshaler.SentAt.TimePtr()
+	c.SendHeldUntil = unmarshaler.SendHeldUntil.TimePtr()
 	c.AbTestStartedAt = unmarshaler.AbTestStartedAt.TimePtr()
 	c.CreatedAt = unmarshaler.CreatedAt.Time()
 	c.UpdatedAt = unmarshaler.UpdatedAt.Time()
@@ -376,6 +387,7 @@ func (c *CampaignDetailResponseDto) MarshalJSON() ([]byte, error) {
 		embed
 		ScheduledAt     *internal.DateTime `json:"scheduledAt,omitempty"`
 		SentAt          *internal.DateTime `json:"sentAt,omitempty"`
+		SendHeldUntil   *internal.DateTime `json:"sendHeldUntil,omitempty"`
 		AbTestStartedAt *internal.DateTime `json:"abTestStartedAt,omitempty"`
 		CreatedAt       *internal.DateTime `json:"createdAt"`
 		UpdatedAt       *internal.DateTime `json:"updatedAt"`
@@ -383,6 +395,7 @@ func (c *CampaignDetailResponseDto) MarshalJSON() ([]byte, error) {
 		embed:           embed(*c),
 		ScheduledAt:     internal.NewOptionalDateTime(c.ScheduledAt),
 		SentAt:          internal.NewOptionalDateTime(c.SentAt),
+		SendHeldUntil:   internal.NewOptionalDateTime(c.SendHeldUntil),
 		AbTestStartedAt: internal.NewOptionalDateTime(c.AbTestStartedAt),
 		CreatedAt:       internal.NewDateTime(c.CreatedAt),
 		UpdatedAt:       internal.NewDateTime(c.UpdatedAt),
@@ -478,7 +491,9 @@ type CampaignListItemResponseDto struct {
 	Status      CampaignListItemResponseDtoStatus `json:"status" url:"status"`
 	ScheduledAt *time.Time                        `json:"scheduledAt,omitempty" url:"scheduledAt,omitempty"`
 	SentAt      *time.Time                        `json:"sentAt,omitempty" url:"sentAt,omitempty"`
-	TemplateID  string                            `json:"templateId" url:"templateId"`
+	// Set when a scheduled campaign could not leave because sending is paused or the owner has not confirmed their email: it waits until this date, then goes back to draft. Null again once it is sent or gets a new date.
+	SendHeldUntil *time.Time `json:"sendHeldUntil,omitempty" url:"sendHeldUntil,omitempty"`
+	TemplateID    string     `json:"templateId" url:"templateId"`
 	// Sending domain, which must be verified.
 	DomainID string `json:"domainId" url:"domainId"`
 	// Audience the campaign is sent to.
@@ -563,6 +578,13 @@ func (c *CampaignListItemResponseDto) GetSentAt() *time.Time {
 		return nil
 	}
 	return c.SentAt
+}
+
+func (c *CampaignListItemResponseDto) GetSendHeldUntil() *time.Time {
+	if c == nil {
+		return nil
+	}
+	return c.SendHeldUntil
 }
 
 func (c *CampaignListItemResponseDto) GetTemplateID() string {
@@ -666,6 +688,7 @@ func (c *CampaignListItemResponseDto) UnmarshalJSON(data []byte) error {
 		embed
 		ScheduledAt     *internal.DateTime `json:"scheduledAt,omitempty"`
 		SentAt          *internal.DateTime `json:"sentAt,omitempty"`
+		SendHeldUntil   *internal.DateTime `json:"sendHeldUntil,omitempty"`
 		AbTestStartedAt *internal.DateTime `json:"abTestStartedAt,omitempty"`
 		CreatedAt       *internal.DateTime `json:"createdAt"`
 		UpdatedAt       *internal.DateTime `json:"updatedAt"`
@@ -678,6 +701,7 @@ func (c *CampaignListItemResponseDto) UnmarshalJSON(data []byte) error {
 	*c = CampaignListItemResponseDto(unmarshaler.embed)
 	c.ScheduledAt = unmarshaler.ScheduledAt.TimePtr()
 	c.SentAt = unmarshaler.SentAt.TimePtr()
+	c.SendHeldUntil = unmarshaler.SendHeldUntil.TimePtr()
 	c.AbTestStartedAt = unmarshaler.AbTestStartedAt.TimePtr()
 	c.CreatedAt = unmarshaler.CreatedAt.Time()
 	c.UpdatedAt = unmarshaler.UpdatedAt.Time()
@@ -696,6 +720,7 @@ func (c *CampaignListItemResponseDto) MarshalJSON() ([]byte, error) {
 		embed
 		ScheduledAt     *internal.DateTime `json:"scheduledAt,omitempty"`
 		SentAt          *internal.DateTime `json:"sentAt,omitempty"`
+		SendHeldUntil   *internal.DateTime `json:"sendHeldUntil,omitempty"`
 		AbTestStartedAt *internal.DateTime `json:"abTestStartedAt,omitempty"`
 		CreatedAt       *internal.DateTime `json:"createdAt"`
 		UpdatedAt       *internal.DateTime `json:"updatedAt"`
@@ -703,6 +728,7 @@ func (c *CampaignListItemResponseDto) MarshalJSON() ([]byte, error) {
 		embed:           embed(*c),
 		ScheduledAt:     internal.NewOptionalDateTime(c.ScheduledAt),
 		SentAt:          internal.NewOptionalDateTime(c.SentAt),
+		SendHeldUntil:   internal.NewOptionalDateTime(c.SendHeldUntil),
 		AbTestStartedAt: internal.NewOptionalDateTime(c.AbTestStartedAt),
 		CreatedAt:       internal.NewDateTime(c.CreatedAt),
 		UpdatedAt:       internal.NewDateTime(c.UpdatedAt),
@@ -869,7 +895,9 @@ type CampaignResponseDto struct {
 	Status      CampaignResponseDtoStatus `json:"status" url:"status"`
 	ScheduledAt *time.Time                `json:"scheduledAt,omitempty" url:"scheduledAt,omitempty"`
 	SentAt      *time.Time                `json:"sentAt,omitempty" url:"sentAt,omitempty"`
-	TemplateID  string                    `json:"templateId" url:"templateId"`
+	// Set when a scheduled campaign could not leave because sending is paused or the owner has not confirmed their email: it waits until this date, then goes back to draft. Null again once it is sent or gets a new date.
+	SendHeldUntil *time.Time `json:"sendHeldUntil,omitempty" url:"sendHeldUntil,omitempty"`
+	TemplateID    string     `json:"templateId" url:"templateId"`
 	// Sending domain, which must be verified.
 	DomainID string `json:"domainId" url:"domainId"`
 	// Audience the campaign is sent to.
@@ -952,6 +980,13 @@ func (c *CampaignResponseDto) GetSentAt() *time.Time {
 		return nil
 	}
 	return c.SentAt
+}
+
+func (c *CampaignResponseDto) GetSendHeldUntil() *time.Time {
+	if c == nil {
+		return nil
+	}
+	return c.SendHeldUntil
 }
 
 func (c *CampaignResponseDto) GetTemplateID() string {
@@ -1041,6 +1076,7 @@ func (c *CampaignResponseDto) UnmarshalJSON(data []byte) error {
 		embed
 		ScheduledAt     *internal.DateTime `json:"scheduledAt,omitempty"`
 		SentAt          *internal.DateTime `json:"sentAt,omitempty"`
+		SendHeldUntil   *internal.DateTime `json:"sendHeldUntil,omitempty"`
 		AbTestStartedAt *internal.DateTime `json:"abTestStartedAt,omitempty"`
 		CreatedAt       *internal.DateTime `json:"createdAt"`
 		UpdatedAt       *internal.DateTime `json:"updatedAt"`
@@ -1053,6 +1089,7 @@ func (c *CampaignResponseDto) UnmarshalJSON(data []byte) error {
 	*c = CampaignResponseDto(unmarshaler.embed)
 	c.ScheduledAt = unmarshaler.ScheduledAt.TimePtr()
 	c.SentAt = unmarshaler.SentAt.TimePtr()
+	c.SendHeldUntil = unmarshaler.SendHeldUntil.TimePtr()
 	c.AbTestStartedAt = unmarshaler.AbTestStartedAt.TimePtr()
 	c.CreatedAt = unmarshaler.CreatedAt.Time()
 	c.UpdatedAt = unmarshaler.UpdatedAt.Time()
@@ -1071,6 +1108,7 @@ func (c *CampaignResponseDto) MarshalJSON() ([]byte, error) {
 		embed
 		ScheduledAt     *internal.DateTime `json:"scheduledAt,omitempty"`
 		SentAt          *internal.DateTime `json:"sentAt,omitempty"`
+		SendHeldUntil   *internal.DateTime `json:"sendHeldUntil,omitempty"`
 		AbTestStartedAt *internal.DateTime `json:"abTestStartedAt,omitempty"`
 		CreatedAt       *internal.DateTime `json:"createdAt"`
 		UpdatedAt       *internal.DateTime `json:"updatedAt"`
@@ -1078,6 +1116,7 @@ func (c *CampaignResponseDto) MarshalJSON() ([]byte, error) {
 		embed:           embed(*c),
 		ScheduledAt:     internal.NewOptionalDateTime(c.ScheduledAt),
 		SentAt:          internal.NewOptionalDateTime(c.SentAt),
+		SendHeldUntil:   internal.NewOptionalDateTime(c.SendHeldUntil),
 		AbTestStartedAt: internal.NewOptionalDateTime(c.AbTestStartedAt),
 		CreatedAt:       internal.NewDateTime(c.CreatedAt),
 		UpdatedAt:       internal.NewDateTime(c.UpdatedAt),

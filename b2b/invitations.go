@@ -21,6 +21,12 @@ type CreateInvitationDto struct {
 }
 
 type ListInvitationsRequest struct {
+	// Page number, from 1.
+	Page *int `json:"-" url:"page,omitempty"`
+	// Items per page, at most 200.
+	Limit *int `json:"-" url:"limit,omitempty"`
+	// Search text. Case does not matter.
+	Q      *string                       `json:"-" url:"q,omitempty"`
 	Status *ListInvitationsRequestStatus `json:"-" url:"status,omitempty"`
 }
 

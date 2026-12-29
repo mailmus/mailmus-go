@@ -37,7 +37,7 @@ func (c *Client) List(
 	projectID string,
 	request *b2b.ListOrganizationsRequest,
 	opts ...option.RequestOption,
-) ([]*mailmusgo.OrganizationListItemResponseDto, error) {
+) (*mailmusgo.OrganizationListResponseDto, error) {
 	options := core.NewRequestOptions(opts...)
 	baseURL := internal.ResolveBaseURL(
 		options.BaseURL,
@@ -60,7 +60,7 @@ func (c *Client) List(
 		options.ToHeader(),
 	)
 
-	var response []*mailmusgo.OrganizationListItemResponseDto
+	var response *mailmusgo.OrganizationListResponseDto
 	if err := c.caller.Call(
 		ctx,
 		&internal.CallParams{

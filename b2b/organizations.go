@@ -4,6 +4,7 @@ package b2b
 
 import (
 	fmt "fmt"
+	mailmusgo "github.com/mailmus/mailmus-go"
 )
 
 type CreateOrganizationDto struct {
@@ -12,9 +13,17 @@ type CreateOrganizationDto struct {
 	Metadata map[string]interface{} `json:"metadata,omitempty" url:"-"`
 	// Identifier of this company in your own system, such as your customer ID. Unique within the project.
 	ExternalID *string `json:"externalId,omitempty" url:"-"`
+	// Who becomes the first org:owner, in the same call. Optional: without it, the organization starts with no member, and no owner until you add one. If this person cannot be added, nothing is created.
+	Owner *mailmusgo.OrganizationOwnerDto `json:"owner,omitempty" url:"-"`
 }
 
 type ListOrganizationsRequest struct {
+	// Page number, from 1.
+	Page *int `json:"-" url:"page,omitempty"`
+	// Items per page, at most 200.
+	Limit *int `json:"-" url:"limit,omitempty"`
+	// Search text. Case does not matter.
+	Q *string `json:"-" url:"q,omitempty"`
 	// Only the organization with this identifier from your own system.
 	ExternalID *string `json:"-" url:"externalId,omitempty"`
 }

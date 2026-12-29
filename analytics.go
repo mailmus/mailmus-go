@@ -222,6 +222,8 @@ type MailAnalyticsResponseDto struct {
 	Sends       *SendsAnalyticsDto       `json:"sends,omitempty" url:"sends,omitempty"`
 	Campaigns   *CampaignsAnalyticsDto   `json:"campaigns,omitempty" url:"campaigns,omitempty"`
 	Automations *AutomationsAnalyticsDto `json:"automations,omitempty" url:"automations,omitempty"`
+	// The period of the same length just before the requested one, counted the same way. Only with `days`.
+	PreviousPeriod *PreviousPeriodAnalyticsDto `json:"previousPeriod,omitempty" url:"previousPeriod,omitempty"`
 
 	extraProperties map[string]interface{}
 	rawJSON         json.RawMessage
@@ -267,6 +269,13 @@ func (m *MailAnalyticsResponseDto) GetAutomations() *AutomationsAnalyticsDto {
 		return nil
 	}
 	return m.Automations
+}
+
+func (m *MailAnalyticsResponseDto) GetPreviousPeriod() *PreviousPeriodAnalyticsDto {
+	if m == nil {
+		return nil
+	}
+	return m.PreviousPeriod
 }
 
 func (m *MailAnalyticsResponseDto) GetExtraProperties() map[string]interface{} {
@@ -533,6 +542,52 @@ func (m *MailTimeSeriesPointDto) String() string {
 		return value
 	}
 	return fmt.Sprintf("%#v", m)
+}
+
+type PreviousPeriodAnalyticsDto struct {
+	Sends *SendsAnalyticsDto `json:"sends,omitempty" url:"sends,omitempty"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (p *PreviousPeriodAnalyticsDto) GetSends() *SendsAnalyticsDto {
+	if p == nil {
+		return nil
+	}
+	return p.Sends
+}
+
+func (p *PreviousPeriodAnalyticsDto) GetExtraProperties() map[string]interface{} {
+	return p.extraProperties
+}
+
+func (p *PreviousPeriodAnalyticsDto) UnmarshalJSON(data []byte) error {
+	type unmarshaler PreviousPeriodAnalyticsDto
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*p = PreviousPeriodAnalyticsDto(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *p)
+	if err != nil {
+		return err
+	}
+	p.extraProperties = extraProperties
+	p.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (p *PreviousPeriodAnalyticsDto) String() string {
+	if len(p.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(p.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(p); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", p)
 }
 
 type SendsAnalyticsDto struct {

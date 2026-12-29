@@ -26,10 +26,12 @@ type AutomationResponseDto struct {
 	// Steps run in order after the trigger.
 	Steps []map[string]interface{} `json:"steps,omitempty" url:"steps,omitempty"`
 	// An inactive automation keeps its steps but no longer triggers.
-	Active    bool      `json:"active" url:"active"`
-	ProjectID string    `json:"projectId" url:"projectId"`
-	CreatedAt time.Time `json:"createdAt" url:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt" url:"updatedAt"`
+	Active bool `json:"active" url:"active"`
+	// When it was turned off because the plan no longer includes its waits or conditions; null otherwise.
+	PausedForPlanAt *time.Time `json:"pausedForPlanAt,omitempty" url:"pausedForPlanAt,omitempty"`
+	ProjectID       string     `json:"projectId" url:"projectId"`
+	CreatedAt       time.Time  `json:"createdAt" url:"createdAt"`
+	UpdatedAt       time.Time  `json:"updatedAt" url:"updatedAt"`
 
 	extraProperties map[string]interface{}
 	rawJSON         json.RawMessage
@@ -70,6 +72,13 @@ func (a *AutomationResponseDto) GetActive() bool {
 	return a.Active
 }
 
+func (a *AutomationResponseDto) GetPausedForPlanAt() *time.Time {
+	if a == nil {
+		return nil
+	}
+	return a.PausedForPlanAt
+}
+
 func (a *AutomationResponseDto) GetProjectID() string {
 	if a == nil {
 		return ""
@@ -99,8 +108,9 @@ func (a *AutomationResponseDto) UnmarshalJSON(data []byte) error {
 	type embed AutomationResponseDto
 	var unmarshaler = struct {
 		embed
-		CreatedAt *internal.DateTime `json:"createdAt"`
-		UpdatedAt *internal.DateTime `json:"updatedAt"`
+		PausedForPlanAt *internal.DateTime `json:"pausedForPlanAt,omitempty"`
+		CreatedAt       *internal.DateTime `json:"createdAt"`
+		UpdatedAt       *internal.DateTime `json:"updatedAt"`
 	}{
 		embed: embed(*a),
 	}
@@ -108,6 +118,7 @@ func (a *AutomationResponseDto) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	*a = AutomationResponseDto(unmarshaler.embed)
+	a.PausedForPlanAt = unmarshaler.PausedForPlanAt.TimePtr()
 	a.CreatedAt = unmarshaler.CreatedAt.Time()
 	a.UpdatedAt = unmarshaler.UpdatedAt.Time()
 	extraProperties, err := internal.ExtractExtraProperties(data, *a)
@@ -123,12 +134,14 @@ func (a *AutomationResponseDto) MarshalJSON() ([]byte, error) {
 	type embed AutomationResponseDto
 	var marshaler = struct {
 		embed
-		CreatedAt *internal.DateTime `json:"createdAt"`
-		UpdatedAt *internal.DateTime `json:"updatedAt"`
+		PausedForPlanAt *internal.DateTime `json:"pausedForPlanAt,omitempty"`
+		CreatedAt       *internal.DateTime `json:"createdAt"`
+		UpdatedAt       *internal.DateTime `json:"updatedAt"`
 	}{
-		embed:     embed(*a),
-		CreatedAt: internal.NewDateTime(a.CreatedAt),
-		UpdatedAt: internal.NewDateTime(a.UpdatedAt),
+		embed:           embed(*a),
+		PausedForPlanAt: internal.NewOptionalDateTime(a.PausedForPlanAt),
+		CreatedAt:       internal.NewDateTime(a.CreatedAt),
+		UpdatedAt:       internal.NewDateTime(a.UpdatedAt),
 	}
 	return json.Marshal(marshaler)
 }
@@ -202,6 +215,8 @@ type AutomationRunResponseDto struct {
 	Status      AutomationRunResponseDtoStatus `json:"status" url:"status"`
 	StartedAt   time.Time                      `json:"startedAt" url:"startedAt"`
 	FinishedAt  *time.Time                     `json:"finishedAt,omitempty" url:"finishedAt,omitempty"`
+	// Since when the next email waits for the account to be allowed to send (quota, daily limit, Mail turned off). It leaves by itself. Null when nothing holds it.
+	HeldSince *time.Time `json:"heldSince,omitempty" url:"heldSince,omitempty"`
 
 	extraProperties map[string]interface{}
 	rawJSON         json.RawMessage
@@ -263,6 +278,13 @@ func (a *AutomationRunResponseDto) GetFinishedAt() *time.Time {
 	return a.FinishedAt
 }
 
+func (a *AutomationRunResponseDto) GetHeldSince() *time.Time {
+	if a == nil {
+		return nil
+	}
+	return a.HeldSince
+}
+
 func (a *AutomationRunResponseDto) GetExtraProperties() map[string]interface{} {
 	return a.extraProperties
 }
@@ -273,6 +295,7 @@ func (a *AutomationRunResponseDto) UnmarshalJSON(data []byte) error {
 		embed
 		StartedAt  *internal.DateTime `json:"startedAt"`
 		FinishedAt *internal.DateTime `json:"finishedAt,omitempty"`
+		HeldSince  *internal.DateTime `json:"heldSince,omitempty"`
 	}{
 		embed: embed(*a),
 	}
@@ -282,6 +305,7 @@ func (a *AutomationRunResponseDto) UnmarshalJSON(data []byte) error {
 	*a = AutomationRunResponseDto(unmarshaler.embed)
 	a.StartedAt = unmarshaler.StartedAt.Time()
 	a.FinishedAt = unmarshaler.FinishedAt.TimePtr()
+	a.HeldSince = unmarshaler.HeldSince.TimePtr()
 	extraProperties, err := internal.ExtractExtraProperties(data, *a)
 	if err != nil {
 		return err
@@ -297,10 +321,12 @@ func (a *AutomationRunResponseDto) MarshalJSON() ([]byte, error) {
 		embed
 		StartedAt  *internal.DateTime `json:"startedAt"`
 		FinishedAt *internal.DateTime `json:"finishedAt,omitempty"`
+		HeldSince  *internal.DateTime `json:"heldSince,omitempty"`
 	}{
 		embed:      embed(*a),
 		StartedAt:  internal.NewDateTime(a.StartedAt),
 		FinishedAt: internal.NewOptionalDateTime(a.FinishedAt),
+		HeldSince:  internal.NewOptionalDateTime(a.HeldSince),
 	}
 	return json.Marshal(marshaler)
 }

@@ -38,7 +38,7 @@ func (c *Client) List(
 	id string,
 	request *b2b.ListInvitationsRequest,
 	opts ...option.RequestOption,
-) ([]*mailmusgo.OrganizationInvitationResponseDto, error) {
+) (*mailmusgo.OrganizationInvitationListResponseDto, error) {
 	options := core.NewRequestOptions(opts...)
 	baseURL := internal.ResolveBaseURL(
 		options.BaseURL,
@@ -62,7 +62,7 @@ func (c *Client) List(
 		options.ToHeader(),
 	)
 
-	var response []*mailmusgo.OrganizationInvitationResponseDto
+	var response *mailmusgo.OrganizationInvitationListResponseDto
 	if err := c.caller.Call(
 		ctx,
 		&internal.CallParams{
@@ -198,6 +198,45 @@ func (c *Client) Revoke(
 		&internal.CallParams{
 			URL:             endpointURL,
 			Method:          http.MethodDelete,
+			Headers:         headers,
+			MaxAttempts:     options.MaxAttempts,
+			BodyProperties:  options.BodyProperties,
+			QueryParameters: options.QueryParameters,
+			Client:          options.HTTPClient,
+			Response:        &response,
+		},
+	); err != nil {
+		return nil, err
+	}
+	return response, nil
+}
+
+func (c *Client) Requirements(
+	ctx context.Context,
+	projectID string,
+	opts ...option.RequestOption,
+) (*mailmusgo.InvitationRequirementsDto, error) {
+	options := core.NewRequestOptions(opts...)
+	baseURL := internal.ResolveBaseURL(
+		options.BaseURL,
+		c.baseURL,
+		"https://api.mailmus.app",
+	)
+	endpointURL := internal.EncodeURL(
+		baseURL+"/projects/%v/b2b/invitations/requirements",
+		projectID,
+	)
+	headers := internal.MergeHeaders(
+		c.header.Clone(),
+		options.ToHeader(),
+	)
+
+	var response *mailmusgo.InvitationRequirementsDto
+	if err := c.caller.Call(
+		ctx,
+		&internal.CallParams{
+			URL:             endpointURL,
+			Method:          http.MethodGet,
 			Headers:         headers,
 			MaxAttempts:     options.MaxAttempts,
 			BodyProperties:  options.BodyProperties,

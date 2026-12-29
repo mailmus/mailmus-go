@@ -188,12 +188,14 @@ type UpdateAuthSettingsDto struct {
 	LogoURL *string `json:"logoUrl,omitempty" url:"-"`
 	// Primary color of the hosted pages, in hex (#2563eb). Null removes it.
 	PrimaryColor *string `json:"primaryColor,omitempty" url:"-"`
-	// Custom domain for the hosted pages, for example auth.yourapp.com.
+	// Custom domain for the hosted pages, for example auth.yourapp.com. Null removes it: the pages are served from mailmus.app again.
 	CustomDomain *string `json:"customDomain,omitempty" url:"-"`
 	// Deprecated: use PATCH /projects/{projectId}/b2b/settings. Still accepted, and writes the same setting.
 	OrganizationsEnabled *bool `json:"organizationsEnabled,omitempty" url:"-"`
 	// Language your users are served in: hosted sign-in pages and authentication emails. English by default.
 	Locale *UpdateAuthSettingsDtoLocale `json:"locale,omitempty" url:"-"`
+	// Sends each new user a welcome email in your app's name, once their address is confirmed. Off by default.
+	WelcomeEmailEnabled *bool `json:"welcomeEmailEnabled,omitempty" url:"-"`
 	// Restricts PHONE_CODE sending to these countries (ISO 3166-1 alpha-2 codes, for example FR, US). An empty list means no restriction.
 	PhoneCodeAllowedCountries []string `json:"phoneCodeAllowedCountries,omitempty" url:"-"`
 	// Layout of the hosted pages: CENTERED (a card on a plain background), SPLIT (the form beside an image panel) or MINIMAL (the form alone, no card).
@@ -214,6 +216,8 @@ type UpdateAuthSettingsDto struct {
 	PhoneCountryPicker *bool `json:"phoneCountryPicker,omitempty" url:"-"`
 	// Country preselected in the phone field (ISO 3166-1 alpha-2, for example FR). Must be one of phoneCodeAllowedCountries when that list is not empty. Null lets the page guess from the browser language.
 	PhoneDefaultCountry *string `json:"phoneDefaultCountry,omitempty" url:"-"`
+	// The `updatedAt` of the settings this change was made from. If they changed since, nothing is saved and the answer is 409 SETTINGS_CHANGED_ELSEWHERE: read them again first.
+	ExpectedUpdatedAt *string `json:"expectedUpdatedAt,omitempty" url:"-"`
 }
 
 type VerifyTestPhoneDto struct {

@@ -17,6 +17,13 @@ type AddContactByEmailDto struct {
 	Email string `json:"email" url:"-"`
 }
 
+type BatchAddContactsDto struct {
+	// The contacts to add, at most 1,000 per call.
+	IDs []string `json:"ids,omitempty" url:"-"`
+	// Adds every contact these filters match, as the list shows them. An empty object adds every contact of the project.
+	Filter *ContactFilterDto `json:"filter,omitempty" url:"-"`
+}
+
 type BulkAddByEmailsDto struct {
 }
 
@@ -284,8 +291,12 @@ type AudienceResponseDto struct {
 	// Project this audience belongs to.
 	ProjectID string    `json:"projectId" url:"projectId"`
 	CreatedAt time.Time `json:"createdAt" url:"createdAt"`
+	// Last change to the audience itself (name, type, rules). Contacts joining or leaving do not move it.
+	UpdatedAt time.Time `json:"updatedAt" url:"updatedAt"`
 	// Number of contacts in the audience. Returned when listing audiences and reading one.
 	ContactCount *float64 `json:"contactCount,omitempty" url:"contactCount,omitempty"`
+	// Contacts a campaign sent now would reach: `contactCount` without the unsubscribed and the blocked addresses. Returned with `contactCount`.
+	ReachableCount *float64 `json:"reachableCount,omitempty" url:"reachableCount,omitempty"`
 
 	extraProperties map[string]interface{}
 	rawJSON         json.RawMessage
@@ -333,11 +344,25 @@ func (a *AudienceResponseDto) GetCreatedAt() time.Time {
 	return a.CreatedAt
 }
 
+func (a *AudienceResponseDto) GetUpdatedAt() time.Time {
+	if a == nil {
+		return time.Time{}
+	}
+	return a.UpdatedAt
+}
+
 func (a *AudienceResponseDto) GetContactCount() *float64 {
 	if a == nil {
 		return nil
 	}
 	return a.ContactCount
+}
+
+func (a *AudienceResponseDto) GetReachableCount() *float64 {
+	if a == nil {
+		return nil
+	}
+	return a.ReachableCount
 }
 
 func (a *AudienceResponseDto) GetExtraProperties() map[string]interface{} {
@@ -349,6 +374,7 @@ func (a *AudienceResponseDto) UnmarshalJSON(data []byte) error {
 	var unmarshaler = struct {
 		embed
 		CreatedAt *internal.DateTime `json:"createdAt"`
+		UpdatedAt *internal.DateTime `json:"updatedAt"`
 	}{
 		embed: embed(*a),
 	}
@@ -357,6 +383,7 @@ func (a *AudienceResponseDto) UnmarshalJSON(data []byte) error {
 	}
 	*a = AudienceResponseDto(unmarshaler.embed)
 	a.CreatedAt = unmarshaler.CreatedAt.Time()
+	a.UpdatedAt = unmarshaler.UpdatedAt.Time()
 	extraProperties, err := internal.ExtractExtraProperties(data, *a)
 	if err != nil {
 		return err
@@ -371,9 +398,11 @@ func (a *AudienceResponseDto) MarshalJSON() ([]byte, error) {
 	var marshaler = struct {
 		embed
 		CreatedAt *internal.DateTime `json:"createdAt"`
+		UpdatedAt *internal.DateTime `json:"updatedAt"`
 	}{
 		embed:     embed(*a),
 		CreatedAt: internal.NewDateTime(a.CreatedAt),
+		UpdatedAt: internal.NewDateTime(a.UpdatedAt),
 	}
 	return json.Marshal(marshaler)
 }
@@ -512,19 +541,32 @@ func (c CreateAudienceDtoType) Ptr() *CreateAudienceDtoType {
 	return &c
 }
 
-type UpdateRulesAudiencesRequest struct {
-	Body *AudienceRulesDto `json:"-" url:"-"`
-}
+type UpdateAudienceRulesDtoMatch string
 
-func (u *UpdateRulesAudiencesRequest) UnmarshalJSON(data []byte) error {
-	body := new(AudienceRulesDto)
-	if err := json.Unmarshal(data, &body); err != nil {
-		return err
+const (
+	UpdateAudienceRulesDtoMatchAll UpdateAudienceRulesDtoMatch = "all"
+	UpdateAudienceRulesDtoMatchAny UpdateAudienceRulesDtoMatch = "any"
+)
+
+func NewUpdateAudienceRulesDtoMatchFromString(s string) (UpdateAudienceRulesDtoMatch, error) {
+	switch s {
+	case "all":
+		return UpdateAudienceRulesDtoMatchAll, nil
+	case "any":
+		return UpdateAudienceRulesDtoMatchAny, nil
 	}
-	u.Body = body
-	return nil
+	var t UpdateAudienceRulesDtoMatch
+	return "", fmt.Errorf("%s is not a valid %T", s, t)
 }
 
-func (u *UpdateRulesAudiencesRequest) MarshalJSON() ([]byte, error) {
-	return json.Marshal(u.Body)
+func (u UpdateAudienceRulesDtoMatch) Ptr() *UpdateAudienceRulesDtoMatch {
+	return &u
+}
+
+type UpdateAudienceRulesDto struct {
+	Match UpdateAudienceRulesDtoMatch `json:"match" url:"-"`
+	// Each item is either a leaf condition ({field, operator, value?}) or a nested group ({match, conditions}).
+	Conditions []map[string]interface{} `json:"conditions,omitempty" url:"-"`
+	// The `updatedAt` of the audience this change was made from. If it changed since, nothing is saved and the answer is 409 AUDIENCE_CHANGED_ELSEWHERE: read it again first.
+	ExpectedUpdatedAt *string `json:"expectedUpdatedAt,omitempty" url:"-"`
 }

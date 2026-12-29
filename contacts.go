@@ -24,6 +24,13 @@ type CreateContactDto struct {
 	Attributes map[string]interface{} `json:"attributes,omitempty" url:"-"`
 }
 
+type EventsContactsRequest struct {
+	// Items per page, at most 100.
+	Limit *int `json:"-" url:"limit,omitempty"`
+	// Page number, from 1.
+	Page *int `json:"-" url:"page,omitempty"`
+}
+
 type ListContactsRequest struct {
 	Status *ListContactsRequestStatus `json:"-" url:"status,omitempty"`
 	// Text to search for.
@@ -32,10 +39,458 @@ type ListContactsRequest struct {
 	AttrKey *string `json:"-" url:"attrKey,omitempty"`
 	// The value that attribute must have.
 	AttrValue *string `json:"-" url:"attrValue,omitempty"`
+	// Contacts added within the last 7 or 30 days.
+	Added *ListContactsRequestAdded `json:"-" url:"added,omitempty"`
 	// Items per page.
 	Limit *int `json:"-" url:"limit,omitempty"`
 	// Page number, from 1.
 	Page *int `json:"-" url:"page,omitempty"`
+}
+
+type ContactAttributeChangeDto struct {
+	Key string `json:"key" url:"key"`
+	// The value before; null if the attribute was absent.
+	From *ContactAttributeChangeDtoFrom `json:"from,omitempty" url:"from,omitempty"`
+	// The value after; null if the attribute was removed.
+	To *ContactAttributeChangeDtoTo `json:"to,omitempty" url:"to,omitempty"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (c *ContactAttributeChangeDto) GetKey() string {
+	if c == nil {
+		return ""
+	}
+	return c.Key
+}
+
+func (c *ContactAttributeChangeDto) GetFrom() *ContactAttributeChangeDtoFrom {
+	if c == nil {
+		return nil
+	}
+	return c.From
+}
+
+func (c *ContactAttributeChangeDto) GetTo() *ContactAttributeChangeDtoTo {
+	if c == nil {
+		return nil
+	}
+	return c.To
+}
+
+func (c *ContactAttributeChangeDto) GetExtraProperties() map[string]interface{} {
+	return c.extraProperties
+}
+
+func (c *ContactAttributeChangeDto) UnmarshalJSON(data []byte) error {
+	type unmarshaler ContactAttributeChangeDto
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*c = ContactAttributeChangeDto(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *c)
+	if err != nil {
+		return err
+	}
+	c.extraProperties = extraProperties
+	c.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (c *ContactAttributeChangeDto) String() string {
+	if len(c.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(c.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(c); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", c)
+}
+
+// The value before; null if the attribute was absent.
+type ContactAttributeChangeDtoFrom struct {
+	String           string
+	Double           float64
+	Boolean          bool
+	StringUnknownMap map[string]interface{}
+	UnknownList      []interface{}
+
+	typ string
+}
+
+func NewContactAttributeChangeDtoFromFromString(value string) *ContactAttributeChangeDtoFrom {
+	return &ContactAttributeChangeDtoFrom{typ: "String", String: value}
+}
+
+func NewContactAttributeChangeDtoFromFromDouble(value float64) *ContactAttributeChangeDtoFrom {
+	return &ContactAttributeChangeDtoFrom{typ: "Double", Double: value}
+}
+
+func NewContactAttributeChangeDtoFromFromBoolean(value bool) *ContactAttributeChangeDtoFrom {
+	return &ContactAttributeChangeDtoFrom{typ: "Boolean", Boolean: value}
+}
+
+func NewContactAttributeChangeDtoFromFromStringUnknownMap(value map[string]interface{}) *ContactAttributeChangeDtoFrom {
+	return &ContactAttributeChangeDtoFrom{typ: "StringUnknownMap", StringUnknownMap: value}
+}
+
+func NewContactAttributeChangeDtoFromFromUnknownList(value []interface{}) *ContactAttributeChangeDtoFrom {
+	return &ContactAttributeChangeDtoFrom{typ: "UnknownList", UnknownList: value}
+}
+
+func (c *ContactAttributeChangeDtoFrom) GetString() string {
+	if c == nil {
+		return ""
+	}
+	return c.String
+}
+
+func (c *ContactAttributeChangeDtoFrom) GetDouble() float64 {
+	if c == nil {
+		return 0
+	}
+	return c.Double
+}
+
+func (c *ContactAttributeChangeDtoFrom) GetBoolean() bool {
+	if c == nil {
+		return false
+	}
+	return c.Boolean
+}
+
+func (c *ContactAttributeChangeDtoFrom) GetStringUnknownMap() map[string]interface{} {
+	if c == nil {
+		return nil
+	}
+	return c.StringUnknownMap
+}
+
+func (c *ContactAttributeChangeDtoFrom) GetUnknownList() []interface{} {
+	if c == nil {
+		return nil
+	}
+	return c.UnknownList
+}
+
+func (c *ContactAttributeChangeDtoFrom) UnmarshalJSON(data []byte) error {
+	var valueString string
+	if err := json.Unmarshal(data, &valueString); err == nil {
+		c.typ = "String"
+		c.String = valueString
+		return nil
+	}
+	var valueDouble float64
+	if err := json.Unmarshal(data, &valueDouble); err == nil {
+		c.typ = "Double"
+		c.Double = valueDouble
+		return nil
+	}
+	var valueBoolean bool
+	if err := json.Unmarshal(data, &valueBoolean); err == nil {
+		c.typ = "Boolean"
+		c.Boolean = valueBoolean
+		return nil
+	}
+	var valueStringUnknownMap map[string]interface{}
+	if err := json.Unmarshal(data, &valueStringUnknownMap); err == nil {
+		c.typ = "StringUnknownMap"
+		c.StringUnknownMap = valueStringUnknownMap
+		return nil
+	}
+	var valueUnknownList []interface{}
+	if err := json.Unmarshal(data, &valueUnknownList); err == nil {
+		c.typ = "UnknownList"
+		c.UnknownList = valueUnknownList
+		return nil
+	}
+	return fmt.Errorf("%s cannot be deserialized as a %T", data, c)
+}
+
+func (c ContactAttributeChangeDtoFrom) MarshalJSON() ([]byte, error) {
+	if c.typ == "String" || c.String != "" {
+		return json.Marshal(c.String)
+	}
+	if c.typ == "Double" || c.Double != 0 {
+		return json.Marshal(c.Double)
+	}
+	if c.typ == "Boolean" || c.Boolean != false {
+		return json.Marshal(c.Boolean)
+	}
+	if c.typ == "StringUnknownMap" || c.StringUnknownMap != nil {
+		return json.Marshal(c.StringUnknownMap)
+	}
+	if c.typ == "UnknownList" || c.UnknownList != nil {
+		return json.Marshal(c.UnknownList)
+	}
+	return nil, fmt.Errorf("type %T does not include a non-empty union type", c)
+}
+
+type ContactAttributeChangeDtoFromVisitor interface {
+	VisitString(string) error
+	VisitDouble(float64) error
+	VisitBoolean(bool) error
+	VisitStringUnknownMap(map[string]interface{}) error
+	VisitUnknownList([]interface{}) error
+}
+
+func (c *ContactAttributeChangeDtoFrom) Accept(visitor ContactAttributeChangeDtoFromVisitor) error {
+	if c.typ == "String" || c.String != "" {
+		return visitor.VisitString(c.String)
+	}
+	if c.typ == "Double" || c.Double != 0 {
+		return visitor.VisitDouble(c.Double)
+	}
+	if c.typ == "Boolean" || c.Boolean != false {
+		return visitor.VisitBoolean(c.Boolean)
+	}
+	if c.typ == "StringUnknownMap" || c.StringUnknownMap != nil {
+		return visitor.VisitStringUnknownMap(c.StringUnknownMap)
+	}
+	if c.typ == "UnknownList" || c.UnknownList != nil {
+		return visitor.VisitUnknownList(c.UnknownList)
+	}
+	return fmt.Errorf("type %T does not include a non-empty union type", c)
+}
+
+// The value after; null if the attribute was removed.
+type ContactAttributeChangeDtoTo struct {
+	String           string
+	Double           float64
+	Boolean          bool
+	StringUnknownMap map[string]interface{}
+	UnknownList      []interface{}
+
+	typ string
+}
+
+func NewContactAttributeChangeDtoToFromString(value string) *ContactAttributeChangeDtoTo {
+	return &ContactAttributeChangeDtoTo{typ: "String", String: value}
+}
+
+func NewContactAttributeChangeDtoToFromDouble(value float64) *ContactAttributeChangeDtoTo {
+	return &ContactAttributeChangeDtoTo{typ: "Double", Double: value}
+}
+
+func NewContactAttributeChangeDtoToFromBoolean(value bool) *ContactAttributeChangeDtoTo {
+	return &ContactAttributeChangeDtoTo{typ: "Boolean", Boolean: value}
+}
+
+func NewContactAttributeChangeDtoToFromStringUnknownMap(value map[string]interface{}) *ContactAttributeChangeDtoTo {
+	return &ContactAttributeChangeDtoTo{typ: "StringUnknownMap", StringUnknownMap: value}
+}
+
+func NewContactAttributeChangeDtoToFromUnknownList(value []interface{}) *ContactAttributeChangeDtoTo {
+	return &ContactAttributeChangeDtoTo{typ: "UnknownList", UnknownList: value}
+}
+
+func (c *ContactAttributeChangeDtoTo) GetString() string {
+	if c == nil {
+		return ""
+	}
+	return c.String
+}
+
+func (c *ContactAttributeChangeDtoTo) GetDouble() float64 {
+	if c == nil {
+		return 0
+	}
+	return c.Double
+}
+
+func (c *ContactAttributeChangeDtoTo) GetBoolean() bool {
+	if c == nil {
+		return false
+	}
+	return c.Boolean
+}
+
+func (c *ContactAttributeChangeDtoTo) GetStringUnknownMap() map[string]interface{} {
+	if c == nil {
+		return nil
+	}
+	return c.StringUnknownMap
+}
+
+func (c *ContactAttributeChangeDtoTo) GetUnknownList() []interface{} {
+	if c == nil {
+		return nil
+	}
+	return c.UnknownList
+}
+
+func (c *ContactAttributeChangeDtoTo) UnmarshalJSON(data []byte) error {
+	var valueString string
+	if err := json.Unmarshal(data, &valueString); err == nil {
+		c.typ = "String"
+		c.String = valueString
+		return nil
+	}
+	var valueDouble float64
+	if err := json.Unmarshal(data, &valueDouble); err == nil {
+		c.typ = "Double"
+		c.Double = valueDouble
+		return nil
+	}
+	var valueBoolean bool
+	if err := json.Unmarshal(data, &valueBoolean); err == nil {
+		c.typ = "Boolean"
+		c.Boolean = valueBoolean
+		return nil
+	}
+	var valueStringUnknownMap map[string]interface{}
+	if err := json.Unmarshal(data, &valueStringUnknownMap); err == nil {
+		c.typ = "StringUnknownMap"
+		c.StringUnknownMap = valueStringUnknownMap
+		return nil
+	}
+	var valueUnknownList []interface{}
+	if err := json.Unmarshal(data, &valueUnknownList); err == nil {
+		c.typ = "UnknownList"
+		c.UnknownList = valueUnknownList
+		return nil
+	}
+	return fmt.Errorf("%s cannot be deserialized as a %T", data, c)
+}
+
+func (c ContactAttributeChangeDtoTo) MarshalJSON() ([]byte, error) {
+	if c.typ == "String" || c.String != "" {
+		return json.Marshal(c.String)
+	}
+	if c.typ == "Double" || c.Double != 0 {
+		return json.Marshal(c.Double)
+	}
+	if c.typ == "Boolean" || c.Boolean != false {
+		return json.Marshal(c.Boolean)
+	}
+	if c.typ == "StringUnknownMap" || c.StringUnknownMap != nil {
+		return json.Marshal(c.StringUnknownMap)
+	}
+	if c.typ == "UnknownList" || c.UnknownList != nil {
+		return json.Marshal(c.UnknownList)
+	}
+	return nil, fmt.Errorf("type %T does not include a non-empty union type", c)
+}
+
+type ContactAttributeChangeDtoToVisitor interface {
+	VisitString(string) error
+	VisitDouble(float64) error
+	VisitBoolean(bool) error
+	VisitStringUnknownMap(map[string]interface{}) error
+	VisitUnknownList([]interface{}) error
+}
+
+func (c *ContactAttributeChangeDtoTo) Accept(visitor ContactAttributeChangeDtoToVisitor) error {
+	if c.typ == "String" || c.String != "" {
+		return visitor.VisitString(c.String)
+	}
+	if c.typ == "Double" || c.Double != 0 {
+		return visitor.VisitDouble(c.Double)
+	}
+	if c.typ == "Boolean" || c.Boolean != false {
+		return visitor.VisitBoolean(c.Boolean)
+	}
+	if c.typ == "StringUnknownMap" || c.StringUnknownMap != nil {
+		return visitor.VisitStringUnknownMap(c.StringUnknownMap)
+	}
+	if c.typ == "UnknownList" || c.UnknownList != nil {
+		return visitor.VisitUnknownList(c.UnknownList)
+	}
+	return fmt.Errorf("type %T does not include a non-empty union type", c)
+}
+
+type ContactAttributeDto struct {
+	Name string `json:"name" url:"name"`
+	// The type of its values. `text` when contacts hold values of different types.
+	Type ContactAttributeDtoType `json:"type" url:"type"`
+	// How many contacts have a value for it.
+	Contacts float64 `json:"contacts" url:"contacts"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (c *ContactAttributeDto) GetName() string {
+	if c == nil {
+		return ""
+	}
+	return c.Name
+}
+
+func (c *ContactAttributeDto) GetType() ContactAttributeDtoType {
+	if c == nil {
+		return ""
+	}
+	return c.Type
+}
+
+func (c *ContactAttributeDto) GetContacts() float64 {
+	if c == nil {
+		return 0
+	}
+	return c.Contacts
+}
+
+func (c *ContactAttributeDto) GetExtraProperties() map[string]interface{} {
+	return c.extraProperties
+}
+
+func (c *ContactAttributeDto) UnmarshalJSON(data []byte) error {
+	type unmarshaler ContactAttributeDto
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*c = ContactAttributeDto(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *c)
+	if err != nil {
+		return err
+	}
+	c.extraProperties = extraProperties
+	c.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (c *ContactAttributeDto) String() string {
+	if len(c.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(c.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(c); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", c)
+}
+
+// The type of its values. `text` when contacts hold values of different types.
+type ContactAttributeDtoType string
+
+const (
+	ContactAttributeDtoTypeText    ContactAttributeDtoType = "text"
+	ContactAttributeDtoTypeNumber  ContactAttributeDtoType = "number"
+	ContactAttributeDtoTypeBoolean ContactAttributeDtoType = "boolean"
+)
+
+func NewContactAttributeDtoTypeFromString(s string) (ContactAttributeDtoType, error) {
+	switch s {
+	case "text":
+		return ContactAttributeDtoTypeText, nil
+	case "number":
+		return ContactAttributeDtoTypeNumber, nil
+	case "boolean":
+		return ContactAttributeDtoTypeBoolean, nil
+	}
+	var t ContactAttributeDtoType
+	return "", fmt.Errorf("%s is not a valid %T", s, t)
+}
+
+func (c ContactAttributeDtoType) Ptr() *ContactAttributeDtoType {
+	return &c
 }
 
 type ContactAudienceMembershipDto struct {
@@ -87,6 +542,8 @@ func (c *ContactAudienceMembershipDto) String() string {
 type ContactAudienceSummaryDto struct {
 	ID   string `json:"id" url:"id"`
 	Name string `json:"name" url:"name"`
+	// STATIC: contacts are added and removed by hand. DYNAMIC: its rules decide who is in it.
+	Type ContactAudienceSummaryDtoType `json:"type" url:"type"`
 
 	extraProperties map[string]interface{}
 	rawJSON         json.RawMessage
@@ -104,6 +561,13 @@ func (c *ContactAudienceSummaryDto) GetName() string {
 		return ""
 	}
 	return c.Name
+}
+
+func (c *ContactAudienceSummaryDto) GetType() ContactAudienceSummaryDtoType {
+	if c == nil {
+		return ""
+	}
+	return c.Type
 }
 
 func (c *ContactAudienceSummaryDto) GetExtraProperties() map[string]interface{} {
@@ -136,6 +600,29 @@ func (c *ContactAudienceSummaryDto) String() string {
 		return value
 	}
 	return fmt.Sprintf("%#v", c)
+}
+
+// STATIC: contacts are added and removed by hand. DYNAMIC: its rules decide who is in it.
+type ContactAudienceSummaryDtoType string
+
+const (
+	ContactAudienceSummaryDtoTypeStatic  ContactAudienceSummaryDtoType = "STATIC"
+	ContactAudienceSummaryDtoTypeDynamic ContactAudienceSummaryDtoType = "DYNAMIC"
+)
+
+func NewContactAudienceSummaryDtoTypeFromString(s string) (ContactAudienceSummaryDtoType, error) {
+	switch s {
+	case "STATIC":
+		return ContactAudienceSummaryDtoTypeStatic, nil
+	case "DYNAMIC":
+		return ContactAudienceSummaryDtoTypeDynamic, nil
+	}
+	var t ContactAudienceSummaryDtoType
+	return "", fmt.Errorf("%s is not a valid %T", s, t)
+}
+
+func (c ContactAudienceSummaryDtoType) Ptr() *ContactAudienceSummaryDtoType {
+	return &c
 }
 
 type ContactDeletedResponseDto struct {
@@ -320,58 +807,80 @@ func (c *ContactDetailResponseDto) String() string {
 	return fmt.Sprintf("%#v", c)
 }
 
-type ContactFilterDto struct {
-	Status *ContactFilterDtoStatus `json:"status,omitempty" url:"status,omitempty"`
-	// Part of the email address.
-	Q *string `json:"q,omitempty" url:"q,omitempty"`
-	// An attribute the contacts carry.
-	AttrKey *string `json:"attrKey,omitempty" url:"attrKey,omitempty"`
-	// The value of that attribute.
-	AttrValue *string `json:"attrValue,omitempty" url:"attrValue,omitempty"`
+type ContactEventDto struct {
+	ID   string              `json:"id" url:"id"`
+	Type ContactEventDtoType `json:"type" url:"type"`
+	// How it came about. Null for contacts added before the history existed (2026-12-10).
+	Channel *ContactEventDtoChannel `json:"channel,omitempty" url:"channel,omitempty"`
+	// The address of the team member who did it from the dashboard.
+	ActorLabel *string `json:"actorLabel,omitempty" url:"actorLabel,omitempty"`
+	// The attributes changed: filled for ATTRIBUTES_UPDATED, empty otherwise.
+	Changes    []*ContactAttributeChangeDto `json:"changes,omitempty" url:"changes,omitempty"`
+	OccurredAt time.Time                    `json:"occurredAt" url:"occurredAt"`
 
 	extraProperties map[string]interface{}
 	rawJSON         json.RawMessage
 }
 
-func (c *ContactFilterDto) GetStatus() *ContactFilterDtoStatus {
+func (c *ContactEventDto) GetID() string {
+	if c == nil {
+		return ""
+	}
+	return c.ID
+}
+
+func (c *ContactEventDto) GetType() ContactEventDtoType {
+	if c == nil {
+		return ""
+	}
+	return c.Type
+}
+
+func (c *ContactEventDto) GetChannel() *ContactEventDtoChannel {
 	if c == nil {
 		return nil
 	}
-	return c.Status
+	return c.Channel
 }
 
-func (c *ContactFilterDto) GetQ() *string {
+func (c *ContactEventDto) GetActorLabel() *string {
 	if c == nil {
 		return nil
 	}
-	return c.Q
+	return c.ActorLabel
 }
 
-func (c *ContactFilterDto) GetAttrKey() *string {
+func (c *ContactEventDto) GetChanges() []*ContactAttributeChangeDto {
 	if c == nil {
 		return nil
 	}
-	return c.AttrKey
+	return c.Changes
 }
 
-func (c *ContactFilterDto) GetAttrValue() *string {
+func (c *ContactEventDto) GetOccurredAt() time.Time {
 	if c == nil {
-		return nil
+		return time.Time{}
 	}
-	return c.AttrValue
+	return c.OccurredAt
 }
 
-func (c *ContactFilterDto) GetExtraProperties() map[string]interface{} {
+func (c *ContactEventDto) GetExtraProperties() map[string]interface{} {
 	return c.extraProperties
 }
 
-func (c *ContactFilterDto) UnmarshalJSON(data []byte) error {
-	type unmarshaler ContactFilterDto
-	var value unmarshaler
-	if err := json.Unmarshal(data, &value); err != nil {
+func (c *ContactEventDto) UnmarshalJSON(data []byte) error {
+	type embed ContactEventDto
+	var unmarshaler = struct {
+		embed
+		OccurredAt *internal.DateTime `json:"occurredAt"`
+	}{
+		embed: embed(*c),
+	}
+	if err := json.Unmarshal(data, &unmarshaler); err != nil {
 		return err
 	}
-	*c = ContactFilterDto(value)
+	*c = ContactEventDto(unmarshaler.embed)
+	c.OccurredAt = unmarshaler.OccurredAt.Time()
 	extraProperties, err := internal.ExtractExtraProperties(data, *c)
 	if err != nil {
 		return err
@@ -381,7 +890,19 @@ func (c *ContactFilterDto) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-func (c *ContactFilterDto) String() string {
+func (c *ContactEventDto) MarshalJSON() ([]byte, error) {
+	type embed ContactEventDto
+	var marshaler = struct {
+		embed
+		OccurredAt *internal.DateTime `json:"occurredAt"`
+	}{
+		embed:      embed(*c),
+		OccurredAt: internal.NewDateTime(c.OccurredAt),
+	}
+	return json.Marshal(marshaler)
+}
+
+func (c *ContactEventDto) String() string {
 	if len(c.rawJSON) > 0 {
 		if value, err := internal.StringifyJSON(c.rawJSON); err == nil {
 			return value
@@ -393,26 +914,175 @@ func (c *ContactFilterDto) String() string {
 	return fmt.Sprintf("%#v", c)
 }
 
-type ContactFilterDtoStatus string
+// How it came about. Null for contacts added before the history existed (2026-12-10).
+type ContactEventDtoChannel string
 
 const (
-	ContactFilterDtoStatusActive       ContactFilterDtoStatus = "ACTIVE"
-	ContactFilterDtoStatusUnsubscribed ContactFilterDtoStatus = "UNSUBSCRIBED"
+	ContactEventDtoChannelDashboard       ContactEventDtoChannel = "DASHBOARD"
+	ContactEventDtoChannelAPI             ContactEventDtoChannel = "API"
+	ContactEventDtoChannelImport          ContactEventDtoChannel = "IMPORT"
+	ContactEventDtoChannelAudience        ContactEventDtoChannel = "AUDIENCE"
+	ContactEventDtoChannelSignupForm      ContactEventDtoChannel = "SIGNUP_FORM"
+	ContactEventDtoChannelEmailSend       ContactEventDtoChannel = "EMAIL_SEND"
+	ContactEventDtoChannelUnsubscribeLink ContactEventDtoChannel = "UNSUBSCRIBE_LINK"
+	ContactEventDtoChannelComplaint       ContactEventDtoChannel = "COMPLAINT"
+	ContactEventDtoChannelBounce          ContactEventDtoChannel = "BOUNCE"
 )
 
-func NewContactFilterDtoStatusFromString(s string) (ContactFilterDtoStatus, error) {
+func NewContactEventDtoChannelFromString(s string) (ContactEventDtoChannel, error) {
 	switch s {
-	case "ACTIVE":
-		return ContactFilterDtoStatusActive, nil
-	case "UNSUBSCRIBED":
-		return ContactFilterDtoStatusUnsubscribed, nil
+	case "DASHBOARD":
+		return ContactEventDtoChannelDashboard, nil
+	case "API":
+		return ContactEventDtoChannelAPI, nil
+	case "IMPORT":
+		return ContactEventDtoChannelImport, nil
+	case "AUDIENCE":
+		return ContactEventDtoChannelAudience, nil
+	case "SIGNUP_FORM":
+		return ContactEventDtoChannelSignupForm, nil
+	case "EMAIL_SEND":
+		return ContactEventDtoChannelEmailSend, nil
+	case "UNSUBSCRIBE_LINK":
+		return ContactEventDtoChannelUnsubscribeLink, nil
+	case "COMPLAINT":
+		return ContactEventDtoChannelComplaint, nil
+	case "BOUNCE":
+		return ContactEventDtoChannelBounce, nil
 	}
-	var t ContactFilterDtoStatus
+	var t ContactEventDtoChannel
 	return "", fmt.Errorf("%s is not a valid %T", s, t)
 }
 
-func (c ContactFilterDtoStatus) Ptr() *ContactFilterDtoStatus {
+func (c ContactEventDtoChannel) Ptr() *ContactEventDtoChannel {
 	return &c
+}
+
+type ContactEventDtoType string
+
+const (
+	ContactEventDtoTypeCreated           ContactEventDtoType = "CREATED"
+	ContactEventDtoTypeAttributesUpdated ContactEventDtoType = "ATTRIBUTES_UPDATED"
+	ContactEventDtoTypeUnsubscribed      ContactEventDtoType = "UNSUBSCRIBED"
+	ContactEventDtoTypeResubscribed      ContactEventDtoType = "RESUBSCRIBED"
+)
+
+func NewContactEventDtoTypeFromString(s string) (ContactEventDtoType, error) {
+	switch s {
+	case "CREATED":
+		return ContactEventDtoTypeCreated, nil
+	case "ATTRIBUTES_UPDATED":
+		return ContactEventDtoTypeAttributesUpdated, nil
+	case "UNSUBSCRIBED":
+		return ContactEventDtoTypeUnsubscribed, nil
+	case "RESUBSCRIBED":
+		return ContactEventDtoTypeResubscribed, nil
+	}
+	var t ContactEventDtoType
+	return "", fmt.Errorf("%s is not a valid %T", s, t)
+}
+
+func (c ContactEventDtoType) Ptr() *ContactEventDtoType {
+	return &c
+}
+
+type ContactEventListResponseDto struct {
+	Data  []*ContactEventDto `json:"data,omitempty" url:"data,omitempty"`
+	Total float64            `json:"total" url:"total"`
+	// Requested page, starting at 1.
+	Page float64 `json:"page" url:"page"`
+	// Number of pages available.
+	Pages float64 `json:"pages" url:"pages"`
+	// When the detailed history begins for this contact, if it was added before Mailmus kept one: before this date only the date it was added is known. Null when its whole history is listed.
+	HistoryStartsAt *time.Time `json:"historyStartsAt,omitempty" url:"historyStartsAt,omitempty"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (c *ContactEventListResponseDto) GetData() []*ContactEventDto {
+	if c == nil {
+		return nil
+	}
+	return c.Data
+}
+
+func (c *ContactEventListResponseDto) GetTotal() float64 {
+	if c == nil {
+		return 0
+	}
+	return c.Total
+}
+
+func (c *ContactEventListResponseDto) GetPage() float64 {
+	if c == nil {
+		return 0
+	}
+	return c.Page
+}
+
+func (c *ContactEventListResponseDto) GetPages() float64 {
+	if c == nil {
+		return 0
+	}
+	return c.Pages
+}
+
+func (c *ContactEventListResponseDto) GetHistoryStartsAt() *time.Time {
+	if c == nil {
+		return nil
+	}
+	return c.HistoryStartsAt
+}
+
+func (c *ContactEventListResponseDto) GetExtraProperties() map[string]interface{} {
+	return c.extraProperties
+}
+
+func (c *ContactEventListResponseDto) UnmarshalJSON(data []byte) error {
+	type embed ContactEventListResponseDto
+	var unmarshaler = struct {
+		embed
+		HistoryStartsAt *internal.DateTime `json:"historyStartsAt,omitempty"`
+	}{
+		embed: embed(*c),
+	}
+	if err := json.Unmarshal(data, &unmarshaler); err != nil {
+		return err
+	}
+	*c = ContactEventListResponseDto(unmarshaler.embed)
+	c.HistoryStartsAt = unmarshaler.HistoryStartsAt.TimePtr()
+	extraProperties, err := internal.ExtractExtraProperties(data, *c)
+	if err != nil {
+		return err
+	}
+	c.extraProperties = extraProperties
+	c.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (c *ContactEventListResponseDto) MarshalJSON() ([]byte, error) {
+	type embed ContactEventListResponseDto
+	var marshaler = struct {
+		embed
+		HistoryStartsAt *internal.DateTime `json:"historyStartsAt,omitempty"`
+	}{
+		embed:           embed(*c),
+		HistoryStartsAt: internal.NewOptionalDateTime(c.HistoryStartsAt),
+	}
+	return json.Marshal(marshaler)
+}
+
+func (c *ContactEventListResponseDto) String() string {
+	if len(c.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(c.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(c); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", c)
 }
 
 type ContactImportResultDto struct {
@@ -735,6 +1405,80 @@ func (c ContactSendDtoStatus) Ptr() *ContactSendDtoStatus {
 	return &c
 }
 
+type ContactStatsResponseDto struct {
+	// Every contact of the project.
+	Total float64 `json:"total" url:"total"`
+	// Contacts who receive marketing emails.
+	Subscribed float64 `json:"subscribed" url:"subscribed"`
+	// Contacts who unsubscribed.
+	Unsubscribed float64 `json:"unsubscribed" url:"unsubscribed"`
+	// Contacts added in the last 30 days.
+	AddedLast30Days float64 `json:"addedLast30Days" url:"addedLast30Days"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (c *ContactStatsResponseDto) GetTotal() float64 {
+	if c == nil {
+		return 0
+	}
+	return c.Total
+}
+
+func (c *ContactStatsResponseDto) GetSubscribed() float64 {
+	if c == nil {
+		return 0
+	}
+	return c.Subscribed
+}
+
+func (c *ContactStatsResponseDto) GetUnsubscribed() float64 {
+	if c == nil {
+		return 0
+	}
+	return c.Unsubscribed
+}
+
+func (c *ContactStatsResponseDto) GetAddedLast30Days() float64 {
+	if c == nil {
+		return 0
+	}
+	return c.AddedLast30Days
+}
+
+func (c *ContactStatsResponseDto) GetExtraProperties() map[string]interface{} {
+	return c.extraProperties
+}
+
+func (c *ContactStatsResponseDto) UnmarshalJSON(data []byte) error {
+	type unmarshaler ContactStatsResponseDto
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*c = ContactStatsResponseDto(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *c)
+	if err != nil {
+		return err
+	}
+	c.extraProperties = extraProperties
+	c.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (c *ContactStatsResponseDto) String() string {
+	if len(c.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(c.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(c); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", c)
+}
+
 type ContactsBatchDeletedResponseDto struct {
 	// How many contacts were deleted.
 	Deleted float64 `json:"deleted" url:"deleted"`
@@ -780,6 +1524,28 @@ func (c *ContactsBatchDeletedResponseDto) String() string {
 		return value
 	}
 	return fmt.Sprintf("%#v", c)
+}
+
+type ListContactsRequestAdded string
+
+const (
+	ListContactsRequestAddedLast7Days  ListContactsRequestAdded = "LAST_7_DAYS"
+	ListContactsRequestAddedLast30Days ListContactsRequestAdded = "LAST_30_DAYS"
+)
+
+func NewListContactsRequestAddedFromString(s string) (ListContactsRequestAdded, error) {
+	switch s {
+	case "LAST_7_DAYS":
+		return ListContactsRequestAddedLast7Days, nil
+	case "LAST_30_DAYS":
+		return ListContactsRequestAddedLast30Days, nil
+	}
+	var t ListContactsRequestAdded
+	return "", fmt.Errorf("%s is not a valid %T", s, t)
+}
+
+func (l ListContactsRequestAdded) Ptr() *ListContactsRequestAdded {
+	return &l
 }
 
 type ListContactsRequestStatus string

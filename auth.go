@@ -925,6 +925,88 @@ func (r *RefreshDto) String() string {
 	return fmt.Sprintf("%#v", r)
 }
 
+type SignUpSuccessResponseDto struct {
+	// Access token to present as a Bearer on the self-service routes, and to verify server-side with the project public keys.
+	AccessToken string `json:"accessToken" url:"accessToken"`
+	// Opaque token used to obtain a new accessToken. It rotates on every use: this one works once.
+	RefreshToken string `json:"refreshToken" url:"refreshToken"`
+	// Lifetime of the accessToken, in seconds.
+	ExpiresIn float64                `json:"expiresIn" url:"expiresIn"`
+	User      *PublicUserResponseDto `json:"user,omitempty" url:"user,omitempty"`
+	// True if a confirmation email was just sent to the user. Tell them to open it.
+	VerificationEmailSent bool `json:"verificationEmailSent" url:"verificationEmailSent"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (s *SignUpSuccessResponseDto) GetAccessToken() string {
+	if s == nil {
+		return ""
+	}
+	return s.AccessToken
+}
+
+func (s *SignUpSuccessResponseDto) GetRefreshToken() string {
+	if s == nil {
+		return ""
+	}
+	return s.RefreshToken
+}
+
+func (s *SignUpSuccessResponseDto) GetExpiresIn() float64 {
+	if s == nil {
+		return 0
+	}
+	return s.ExpiresIn
+}
+
+func (s *SignUpSuccessResponseDto) GetUser() *PublicUserResponseDto {
+	if s == nil {
+		return nil
+	}
+	return s.User
+}
+
+func (s *SignUpSuccessResponseDto) GetVerificationEmailSent() bool {
+	if s == nil {
+		return false
+	}
+	return s.VerificationEmailSent
+}
+
+func (s *SignUpSuccessResponseDto) GetExtraProperties() map[string]interface{} {
+	return s.extraProperties
+}
+
+func (s *SignUpSuccessResponseDto) UnmarshalJSON(data []byte) error {
+	type unmarshaler SignUpSuccessResponseDto
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*s = SignUpSuccessResponseDto(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *s)
+	if err != nil {
+		return err
+	}
+	s.extraProperties = extraProperties
+	s.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (s *SignUpSuccessResponseDto) String() string {
+	if len(s.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(s.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(s); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", s)
+}
+
 type UserTokensResponseDto struct {
 	// Access token to present as a Bearer on the self-service routes, and to verify server-side with the project public keys.
 	AccessToken string `json:"accessToken" url:"accessToken"`
@@ -1331,76 +1413,6 @@ type SignInAuthResponseVisitor interface {
 }
 
 func (s *SignInAuthResponse) Accept(visitor SignInAuthResponseVisitor) error {
-	if s.typ == "SignInSuccessResponseDto" || s.SignInSuccessResponseDto != nil {
-		return visitor.VisitSignInSuccessResponseDto(s.SignInSuccessResponseDto)
-	}
-	if s.typ == "MfaChallengeResponseDto" || s.MfaChallengeResponseDto != nil {
-		return visitor.VisitMfaChallengeResponseDto(s.MfaChallengeResponseDto)
-	}
-	return fmt.Errorf("type %T does not include a non-empty union type", s)
-}
-
-type SignUpAuthResponse struct {
-	SignInSuccessResponseDto *SignInSuccessResponseDto
-	MfaChallengeResponseDto  *MfaChallengeResponseDto
-
-	typ string
-}
-
-func NewSignUpAuthResponseFromSignInSuccessResponseDto(value *SignInSuccessResponseDto) *SignUpAuthResponse {
-	return &SignUpAuthResponse{typ: "SignInSuccessResponseDto", SignInSuccessResponseDto: value}
-}
-
-func NewSignUpAuthResponseFromMfaChallengeResponseDto(value *MfaChallengeResponseDto) *SignUpAuthResponse {
-	return &SignUpAuthResponse{typ: "MfaChallengeResponseDto", MfaChallengeResponseDto: value}
-}
-
-func (s *SignUpAuthResponse) GetSignInSuccessResponseDto() *SignInSuccessResponseDto {
-	if s == nil {
-		return nil
-	}
-	return s.SignInSuccessResponseDto
-}
-
-func (s *SignUpAuthResponse) GetMfaChallengeResponseDto() *MfaChallengeResponseDto {
-	if s == nil {
-		return nil
-	}
-	return s.MfaChallengeResponseDto
-}
-
-func (s *SignUpAuthResponse) UnmarshalJSON(data []byte) error {
-	valueSignInSuccessResponseDto := new(SignInSuccessResponseDto)
-	if err := json.Unmarshal(data, &valueSignInSuccessResponseDto); err == nil {
-		s.typ = "SignInSuccessResponseDto"
-		s.SignInSuccessResponseDto = valueSignInSuccessResponseDto
-		return nil
-	}
-	valueMfaChallengeResponseDto := new(MfaChallengeResponseDto)
-	if err := json.Unmarshal(data, &valueMfaChallengeResponseDto); err == nil {
-		s.typ = "MfaChallengeResponseDto"
-		s.MfaChallengeResponseDto = valueMfaChallengeResponseDto
-		return nil
-	}
-	return fmt.Errorf("%s cannot be deserialized as a %T", data, s)
-}
-
-func (s SignUpAuthResponse) MarshalJSON() ([]byte, error) {
-	if s.typ == "SignInSuccessResponseDto" || s.SignInSuccessResponseDto != nil {
-		return json.Marshal(s.SignInSuccessResponseDto)
-	}
-	if s.typ == "MfaChallengeResponseDto" || s.MfaChallengeResponseDto != nil {
-		return json.Marshal(s.MfaChallengeResponseDto)
-	}
-	return nil, fmt.Errorf("type %T does not include a non-empty union type", s)
-}
-
-type SignUpAuthResponseVisitor interface {
-	VisitSignInSuccessResponseDto(*SignInSuccessResponseDto) error
-	VisitMfaChallengeResponseDto(*MfaChallengeResponseDto) error
-}
-
-func (s *SignUpAuthResponse) Accept(visitor SignUpAuthResponseVisitor) error {
 	if s.typ == "SignInSuccessResponseDto" || s.SignInSuccessResponseDto != nil {
 		return visitor.VisitSignInSuccessResponseDto(s.SignInSuccessResponseDto)
 	}

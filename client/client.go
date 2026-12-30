@@ -5,7 +5,6 @@ package client
 import (
 	accessclient "github.com/mailmus/mailmus-go/access/client"
 	analytics "github.com/mailmus/mailmus-go/analytics"
-	apikeys "github.com/mailmus/mailmus-go/apikeys"
 	audiences "github.com/mailmus/mailmus-go/audiences"
 	authclient "github.com/mailmus/mailmus-go/auth/client"
 	authanalytics "github.com/mailmus/mailmus-go/authanalytics"
@@ -15,7 +14,6 @@ import (
 	contacts "github.com/mailmus/mailmus-go/contacts"
 	contentcheck "github.com/mailmus/mailmus-go/contentcheck"
 	core "github.com/mailmus/mailmus-go/core"
-	domains "github.com/mailmus/mailmus-go/domains"
 	emails "github.com/mailmus/mailmus-go/emails"
 	emailverification "github.com/mailmus/mailmus-go/emailverification"
 	inboundemails "github.com/mailmus/mailmus-go/inboundemails"
@@ -27,7 +25,6 @@ import (
 	templates "github.com/mailmus/mailmus-go/templates"
 	users "github.com/mailmus/mailmus-go/users"
 	userverification "github.com/mailmus/mailmus-go/userverification"
-	webhooks "github.com/mailmus/mailmus-go/webhooks"
 	http "net/http"
 )
 
@@ -36,14 +33,11 @@ type Client struct {
 	caller  *internal.Caller
 	header  http.Header
 
-	APIKeys           *apikeys.Client
-	Webhooks          *webhooks.Client
 	Access            *accessclient.Client
 	Auth              *authclient.Client
 	Users             *users.Client
 	UserVerification  *userverification.Client
 	Status            *status.Client
-	Domains           *domains.Client
 	Templates         *templates.Client
 	Contacts          *contacts.Client
 	Automations       *automations.Client
@@ -71,14 +65,11 @@ func NewClient(opts ...option.RequestOption) *Client {
 			},
 		),
 		header:            options.ToHeader(),
-		APIKeys:           apikeys.NewClient(opts...),
-		Webhooks:          webhooks.NewClient(opts...),
 		Access:            accessclient.NewClient(opts...),
 		Auth:              authclient.NewClient(opts...),
 		Users:             users.NewClient(opts...),
 		UserVerification:  userverification.NewClient(opts...),
 		Status:            status.NewClient(opts...),
-		Domains:           domains.NewClient(opts...),
 		Templates:         templates.NewClient(opts...),
 		Contacts:          contacts.NewClient(opts...),
 		Automations:       automations.NewClient(opts...),

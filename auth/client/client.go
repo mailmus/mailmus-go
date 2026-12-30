@@ -10,7 +10,6 @@ import (
 	organizations "github.com/mailmus/mailmus-go/auth/organizations"
 	providerhealth "github.com/mailmus/mailmus-go/auth/providerhealth"
 	sessions "github.com/mailmus/mailmus-go/auth/sessions"
-	settings "github.com/mailmus/mailmus-go/auth/settings"
 	sso "github.com/mailmus/mailmus-go/auth/sso"
 	core "github.com/mailmus/mailmus-go/core"
 	internal "github.com/mailmus/mailmus-go/internal"
@@ -25,7 +24,6 @@ type Client struct {
 
 	ProviderHealth *providerhealth.Client
 	Mfa            *mfa.Client
-	Settings       *settings.Client
 	HostedDomains  *hosteddomains.Client
 	Sessions       *sessions.Client
 	Organizations  *organizations.Client
@@ -45,7 +43,6 @@ func NewClient(opts ...option.RequestOption) *Client {
 		header:         options.ToHeader(),
 		ProviderHealth: providerhealth.NewClient(opts...),
 		Mfa:            mfa.NewClient(opts...),
-		Settings:       settings.NewClient(opts...),
 		HostedDomains:  hosteddomains.NewClient(opts...),
 		Sessions:       sessions.NewClient(opts...),
 		Organizations:  organizations.NewClient(opts...),

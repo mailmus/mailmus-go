@@ -415,8 +415,9 @@ type HostedAuthConfigResponseDto struct {
 	// True if the hosted pages show a small "Secured by Mailmus" badge. Removed from the Pro plan up.
 	ShowMailmusBadge bool `json:"showMailmusBadge" url:"showMailmusBadge"`
 	// Look of the hosted pages, chosen in the dashboard.
-	Appearance *HostedAppearanceDto  `json:"appearance,omitempty" url:"appearance,omitempty"`
-	Phone      *HostedPhoneConfigDto `json:"phone,omitempty" url:"phone,omitempty"`
+	Appearance *HostedAppearanceDto       `json:"appearance,omitempty" url:"appearance,omitempty"`
+	Phone      *HostedPhoneConfigDto      `json:"phone,omitempty" url:"phone,omitempty"`
+	SignInCode *HostedSignInCodeConfigDto `json:"signInCode,omitempty" url:"signInCode,omitempty"`
 
 	extraProperties map[string]interface{}
 	rawJSON         json.RawMessage
@@ -504,6 +505,13 @@ func (h *HostedAuthConfigResponseDto) GetPhone() *HostedPhoneConfigDto {
 		return nil
 	}
 	return h.Phone
+}
+
+func (h *HostedAuthConfigResponseDto) GetSignInCode() *HostedSignInCodeConfigDto {
+	if h == nil {
+		return nil
+	}
+	return h.SignInCode
 }
 
 func (h *HostedAuthConfigResponseDto) GetExtraProperties() map[string]interface{} {
@@ -615,6 +623,71 @@ func (h *HostedPhoneConfigDto) UnmarshalJSON(data []byte) error {
 }
 
 func (h *HostedPhoneConfigDto) String() string {
+	if len(h.rawJSON) > 0 {
+		if value, err := internal.StringifyJSON(h.rawJSON); err == nil {
+			return value
+		}
+	}
+	if value, err := internal.StringifyJSON(h); err == nil {
+		return value
+	}
+	return fmt.Sprintf("%#v", h)
+}
+
+type HostedSignInCodeConfigDto struct {
+	// How long a code sent by email or text message works.
+	CodeExpiresInSeconds float64 `json:"codeExpiresInSeconds" url:"codeExpiresInSeconds"`
+	// How long a sign-in link sent by email works.
+	LinkExpiresInSeconds float64 `json:"linkExpiresInSeconds" url:"linkExpiresInSeconds"`
+	// How long to wait before offering to send a new one.
+	ResendAfterSeconds float64 `json:"resendAfterSeconds" url:"resendAfterSeconds"`
+
+	extraProperties map[string]interface{}
+	rawJSON         json.RawMessage
+}
+
+func (h *HostedSignInCodeConfigDto) GetCodeExpiresInSeconds() float64 {
+	if h == nil {
+		return 0
+	}
+	return h.CodeExpiresInSeconds
+}
+
+func (h *HostedSignInCodeConfigDto) GetLinkExpiresInSeconds() float64 {
+	if h == nil {
+		return 0
+	}
+	return h.LinkExpiresInSeconds
+}
+
+func (h *HostedSignInCodeConfigDto) GetResendAfterSeconds() float64 {
+	if h == nil {
+		return 0
+	}
+	return h.ResendAfterSeconds
+}
+
+func (h *HostedSignInCodeConfigDto) GetExtraProperties() map[string]interface{} {
+	return h.extraProperties
+}
+
+func (h *HostedSignInCodeConfigDto) UnmarshalJSON(data []byte) error {
+	type unmarshaler HostedSignInCodeConfigDto
+	var value unmarshaler
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*h = HostedSignInCodeConfigDto(value)
+	extraProperties, err := internal.ExtractExtraProperties(data, *h)
+	if err != nil {
+		return err
+	}
+	h.extraProperties = extraProperties
+	h.rawJSON = json.RawMessage(data)
+	return nil
+}
+
+func (h *HostedSignInCodeConfigDto) String() string {
 	if len(h.rawJSON) > 0 {
 		if value, err := internal.StringifyJSON(h.rawJSON); err == nil {
 			return value
